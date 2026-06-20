@@ -3,35 +3,33 @@ package domain
 import (
 	"testing"
 
-	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
 )
 
 func TestNewCommand_ValidCommands(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		input   string
-		want    Command
-		wantErr bool
+		name  string
+		input string
+		want  Command
 	}{
 		{
-			name:    "valid start command",
-			input:   "/start",
-			want:    CommandStart,
-			wantErr: false,
+			name:  "valid start command",
+			input: "/start",
+			want:  CommandStart,
 		},
 		{
-			name:    "valid help command",
-			input:   "/help",
-			want:    CommandHelp,
-			wantErr: false,
+			name:  "valid help command",
+			input: "/help",
+			want:  CommandHelp,
 		},
 		{
-			name:    "unknown command with slash",
-			input:   "/random",
-			want:    Command("/random"),
-			wantErr: false,
+			name:  "unknown command with slash",
+			input: "/random",
+			want:  Command("/random"),
 		},
 	}
 
@@ -40,15 +38,8 @@ func TestNewCommand_ValidCommands(t *testing.T) {
 			t.Parallel()
 
 			got, err := NewCommand(tt.input)
-
-			if (err != nil) != tt.wantErr {
-				t.Errorf("NewCommand() error = %v, wantErr %v", err, tt.wantErr)
-				return
-			}
-
-			if got != tt.want {
-				t.Errorf("NewCommand() = %v, want %v", got, tt.want)
-			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
@@ -59,12 +50,12 @@ func TestNewCommand_InvalidCommands(t *testing.T) {
 	tests := []struct {
 		name    string
 		input   string
-		wantErr bool
+		wantMsg string
 	}{
 		{
 			name:    "empty string",
 			input:   "",
-			wantErr: true,
+			wantMsg: "команда не может быть пустой",
 		},
 	}
 
@@ -73,18 +64,12 @@ func TestNewCommand_InvalidCommands(t *testing.T) {
 			t.Parallel()
 
 			_, err := NewCommand(tt.input)
+			require.Error(t, err)
 
-			if (err != nil) != tt.wantErr {
-				t.Errorf("NewCommand() error = %v, wantErr %v", err, tt.wantErr)
-			}
-
-			if err != nil {
-				if customErr, ok := err.(pkgerrors.OperationalError); ok {
-					if customErr.GetOp() != "NewCommand" {
-						t.Errorf("Expected operation 'NewCommand', got '%s'", customErr.GetOp())
-					}
-				}
-			}
+			var opErr pkgerrors.OperationalError
+			require.ErrorAs(t, err, &opErr)
+			assert.Equal(t, "NewCommand", opErr.GetOp())
+			assert.Equal(t, tt.wantMsg, opErr.GetMsg())
 		})
 	}
 }
@@ -207,8 +192,8 @@ func TestGetAllCommands(t *testing.T) {
 
 	commands := GetAllCommands()
 
-	if len(commands) != 6 {
-		t.Errorf("GetAllCommands() returned %d commands, want 6", len(commands))
+	if len(commands) != 8 {
+		t.Errorf("GetAllCommands() returned %d commands, want 8", len(commands))
 	}
 
 	hasStart := false

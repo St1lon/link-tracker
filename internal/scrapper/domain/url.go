@@ -2,9 +2,10 @@ package domain
 
 import (
 	"fmt"
-	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errors"
 	"net/url"
 	"strings"
+
+	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
 )
 
 type URL string

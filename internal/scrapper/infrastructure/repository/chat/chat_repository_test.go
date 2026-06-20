@@ -1,4 +1,4 @@
-package repository_chat
+package repositorychat
 
 import (
 	"testing"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/domain"
-	pkgerror "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errors"
+	pkgerror "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
 )
 
 func TestChatRepositoryRegister(t *testing.T) {
@@ -15,7 +15,7 @@ func TestChatRepositoryRegister(t *testing.T) {
 
 	type TestCase struct {
 		name      string
-		chatId    domain.ChatId
+		chatID    domain.ChatID
 		rep       *MemoryChatRepository
 		wantErrIs error
 	}
@@ -23,13 +23,13 @@ func TestChatRepositoryRegister(t *testing.T) {
 	testcases := []TestCase{
 		{
 			name:      "register new chat",
-			chatId:    1234,
+			chatID:    1234,
 			rep:       NewMemoryChatRepository(),
 			wantErrIs: nil,
 		},
 		{
 			name:   "register existing chat",
-			chatId: 1234,
+			chatID: 1234,
 			rep: func() *MemoryChatRepository {
 				repo := NewMemoryChatRepository()
 				repo.chats[1234] = struct{}{}
@@ -42,7 +42,8 @@ func TestChatRepositoryRegister(t *testing.T) {
 	for _, tc := range testcases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			err := tc.rep.Register(tc.chatId)
+			ctx := t.Context()
+			err := tc.rep.Register(ctx, tc.chatID)
 
 			if tc.wantErrIs != nil {
 				require.Error(t, err)
@@ -51,7 +52,7 @@ func TestChatRepositoryRegister(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.True(t, tc.rep.IsExists(tc.chatId), "chat %d was not registered", tc.chatId)
+			assert.True(t, tc.rep.IsExists(ctx, tc.chatID), "chat %d was not registered", tc.chatID)
 		})
 	}
 }
@@ -61,7 +62,7 @@ func TestChatRepositoryUnregister(t *testing.T) {
 
 	type TestCase struct {
 		name      string
-		chatId    domain.ChatId
+		chatID    domain.ChatID
 		rep       *MemoryChatRepository
 		wantErrIs error
 	}
@@ -69,7 +70,7 @@ func TestChatRepositoryUnregister(t *testing.T) {
 	testcases := []TestCase{
 		{
 			name:   "unregister existing chat",
-			chatId: 1234,
+			chatID: 1234,
 			rep: func() *MemoryChatRepository {
 				repo := NewMemoryChatRepository()
 				repo.chats[1234] = struct{}{}
@@ -79,7 +80,7 @@ func TestChatRepositoryUnregister(t *testing.T) {
 		},
 		{
 			name:      "unregister non-existing chat",
-			chatId:    1234,
+			chatID:    1234,
 			rep:       NewMemoryChatRepository(),
 			wantErrIs: pkgerror.ErrUnregisterChatDoesntExist,
 		},
@@ -88,7 +89,8 @@ func TestChatRepositoryUnregister(t *testing.T) {
 	for _, tc := range testcases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			err := tc.rep.Unregister(tc.chatId)
+			ctx := t.Context()
+			err := tc.rep.Unregister(ctx, tc.chatID)
 
 			if tc.wantErrIs != nil {
 				require.Error(t, err)
@@ -97,7 +99,7 @@ func TestChatRepositoryUnregister(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.False(t, tc.rep.IsExists(tc.chatId), "chat %d was not unregistered", tc.chatId)
+			assert.False(t, tc.rep.IsExists(ctx, tc.chatID), "chat %d was not unregistered", tc.chatID)
 		})
 	}
 }
@@ -107,7 +109,7 @@ func TestChatRepositoryIsExists(t *testing.T) {
 
 	type TestCase struct {
 		name   string
-		chatId domain.ChatId
+		chatID domain.ChatID
 		rep    *MemoryChatRepository
 		want   bool
 	}
@@ -115,7 +117,7 @@ func TestChatRepositoryIsExists(t *testing.T) {
 	testcases := []TestCase{
 		{
 			name:   "check existing chat",
-			chatId: 1234,
+			chatID: 1234,
 			rep: func() *MemoryChatRepository {
 				repo := NewMemoryChatRepository()
 				repo.chats[1234] = struct{}{}
@@ -125,7 +127,7 @@ func TestChatRepositoryIsExists(t *testing.T) {
 		},
 		{
 			name:   "check non-existing chat",
-			chatId: 1234,
+			chatID: 1234,
 			rep:    NewMemoryChatRepository(),
 			want:   false,
 		},
@@ -134,7 +136,8 @@ func TestChatRepositoryIsExists(t *testing.T) {
 	for _, tc := range testcases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got := tc.rep.IsExists(tc.chatId)
+			ctx := t.Context()
+			got := tc.rep.IsExists(ctx, tc.chatID)
 			assert.Equal(t, tc.want, got)
 		})
 	}

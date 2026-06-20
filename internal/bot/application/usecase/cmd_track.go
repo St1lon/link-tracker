@@ -1,17 +1,17 @@
 package usecase
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/url"
 	"strings"
 
-	pkgerror "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errors"
+	pkgerror "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
 )
 
-func (uc *BotUseCase) startTrack(chatID int64) error {
-	if err := uc.scrapper.RegisterChat(chatID); err != nil && !errors.Is(err, pkgerror.ErrRegisterChatAlreadyExists) {
+func (uc *BotUseCase) startTrack(ctx context.Context, chatID int64) error {
+	if err := uc.scrapper.RegisterChat(ctx, chatID); err != nil && !errors.Is(err, pkgerror.ErrRegisterChatAlreadyExists) {
 		uc.logger.Warn("не удалось зарегистрировать чат", slog.Int64("chat_id", chatID), slog.String("error", err.Error()))
 	}
 	uc.states.set(chatID, &chatSession{State: StateTrackWaitingURL})
@@ -38,7 +38,7 @@ func isValidTrackableURL(rawURL string) bool {
 		host == "stackexchange.com" || strings.HasSuffix(host, ".stackexchange.com")
 }
 
-func (uc *BotUseCase) handleTrackTags(chatID int64, text string, session *chatSession) error {
+func (uc *BotUseCase) handleTrackTags(ctx context.Context, chatID int64, text string, session *chatSession) error {
 	var tags []string
 	if strings.TrimSpace(text) != "" {
 		for _, t := range strings.Split(text, ",") {
@@ -49,7 +49,7 @@ func (uc *BotUseCase) handleTrackTags(chatID int64, text string, session *chatSe
 		}
 	}
 
-	_, err := uc.scrapper.AddLink(chatID, session.PendingURL, tags)
+	_, err := uc.scrapper.AddLink(ctx, chatID, session.PendingURL, tags)
 	uc.states.reset(chatID)
 	if err != nil {
 		if errors.Is(err, pkgerror.ErrAddLinkAlreadyExists) {
@@ -64,5 +64,5 @@ func (uc *BotUseCase) handleTrackTags(chatID int64, text string, session *chatSe
 			slog.String("error", err.Error()))
 		return uc.sender.Send(chatID, "Не удалось добавить ссылку. Попробуйте позже.")
 	}
-	return uc.sender.Send(chatID, fmt.Sprintf("Ссылка добавлена в отслеживание:\n%s", session.PendingURL))
+	return uc.sender.Send(chatID, "Ссылка добавлена в отслеживание:\n"+session.PendingURL)
 }

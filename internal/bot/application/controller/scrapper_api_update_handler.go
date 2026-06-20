@@ -1,24 +1,31 @@
 package controller
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
 
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/domain"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/httputil"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/application/usecase"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/botapi"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/httpx"
 )
 
-type BotHandler struct {
-	telegramBot domain.MessageSender
-	logger      *slog.Logger
+type NotificationUseCase interface {
+	NotifyUpdate(ctx context.Context, update botapi.LinkUpdate) (*usecase.NotifyUpdateResult, error)
+	NotifyFailures(ctx context.Context, report botapi.CheckFailuresReport) error
 }
 
-func NewBotHandler(bot domain.MessageSender, logger *slog.Logger) *BotHandler {
+type BotHandler struct {
+	notifier NotificationUseCase
+	logger   *slog.Logger
+}
+
+func NewBotHandler(notifier NotificationUseCase, logger *slog.Logger) *BotHandler {
 	return &BotHandler{
-		telegramBot: bot,
-		logger:      logger,
+		notifier: notifier,
+		logger:   logger,
 	}
 }
 
@@ -28,80 +35,55 @@ func (h *BotHandler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer func() { _ = r.Body.Close() }()
 	var update LinkUpdate
 	if err := json.NewDecoder(r.Body).Decode(&update); err != nil {
-		h.logger.Error("ошибка декодирования JSON", slog.String("error", err.Error()))
+		h.logger.Error("failed to decode JSON", slog.String("error", err.Error()))
 		h.sendError(w, http.StatusBadRequest, "Invalid JSON format", "INVALID_JSON")
 		return
 	}
-	defer r.Body.Close()
 
 	if update.URL == "" {
 		h.sendError(w, http.StatusBadRequest, "URL is required", "MISSING_URL")
 		return
 	}
 
-	if len(update.TgChatIds) == 0 {
+	if len(update.TgChatIDs) == 0 {
 		h.sendError(w, http.StatusBadRequest, "At least one chat ID is required", "MISSING_CHAT_IDS")
 		return
 	}
 
-	message := h.formatUpdateMessage(update)
-
-	successCount := 0
-	failedChats := []int64{}
-
-	for _, chatID := range update.TgChatIds {
-		err := h.telegramBot.Send(chatID, message)
-		if err != nil {
-			h.logger.Warn("не удалось отправить уведомление",
-				slog.Int64("chat_id", chatID),
-				slog.String("error", err.Error()))
-			failedChats = append(failedChats, chatID)
-		} else {
-			successCount++
-		}
-	}
-
-	if successCount == 0 {
-		h.sendError(w, http.StatusInternalServerError, "Failed to send notifications to all chats", "SEND_FAILED")
+	result, err := h.notifier.NotifyUpdate(r.Context(), update)
+	if err != nil {
+		h.logger.Warn("failed to send notifications", slog.String("error", err.Error()))
+		h.sendError(w, http.StatusInternalServerError, "Failed to send notifications", "SEND_FAILED")
 		return
 	}
 
-	h.logger.Info("обновление обработано",
-		slog.Int("sent", successCount),
-		slog.Int("failed", len(failedChats)),
+	if result == nil {
+		result = &usecase.NotifyUpdateResult{}
+	}
+
+	h.logger.Info("update processed",
+		slog.Int("sent", result.SuccessCount),
+		slog.Int("failed", len(result.FailedChats)),
 		slog.String("url", update.URL))
 
-	if len(failedChats) > 0 {
+	if len(result.FailedChats) > 0 {
 		response := map[string]interface{}{
 			"status":       "partial_success",
-			"sent":         successCount,
-			"failed":       len(failedChats),
-			"failed_chats": failedChats,
+			"sent":         result.SuccessCount,
+			"failed":       len(result.FailedChats),
+			"failed_chats": result.FailedChats,
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(response)
+		_ = json.NewEncoder(w).Encode(response)
 	} else {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	}
-}
-
-func (h *BotHandler) formatUpdateMessage(update LinkUpdate) string {
-	message := "🔔 Обновление ссылки!\n\n"
-	message += fmt.Sprintf("🔗 Ссылка: %s\n", update.URL)
-	if update.Description != nil && *update.Description != "" {
-		message += fmt.Sprintf("📝 %s\n", *update.Description)
-	}
-
-	if update.ID != nil {
-		message += fmt.Sprintf("\n#link_%d", *update.ID)
-	}
-
-	return message
 }
 
 func (h *BotHandler) sendError(w http.ResponseWriter, status int, description, code string) {
@@ -115,15 +97,14 @@ func (h *BotHandler) sendError(w http.ResponseWriter, status int, description, c
 		slog.Int("status", status),
 		slog.String("code", code),
 		slog.String("description", description),
-		slog.Any("stacktrace", httputil.GetStackTrace()))
+		slog.Any("stacktrace", httpx.GetStackTrace()))
 
-	errorResp := ApiErrorResponse{
+	errorResp := APIErrorResponse{
 		Description:      description,
 		Code:             code,
 		ExceptionName:    &exceptionName,
 		ExceptionMessage: &exceptionMessage,
 	}
 
-	json.NewEncoder(w).Encode(errorResp)
+	_ = json.NewEncoder(w).Encode(errorResp)
 }
-

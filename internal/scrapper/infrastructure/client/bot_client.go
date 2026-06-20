@@ -2,69 +2,205 @@ package client
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
-	"time"
 
-	botapi "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/botapi"
+	"github.com/avast/retry-go/v4"
+	"github.com/sony/gobreaker"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/botapi"
+	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
 )
 
-type LinkUpdate = botapi.LinkUpdate
-
-type ApiErrorResponse = botapi.ApiErrorResponse
+const (
+	minRequestsForTrip = 5
+	percentageDivisor  = 100.0
+)
 
 type BotClient struct {
 	baseURL    string
 	httpClient *http.Client
+	cb         *gobreaker.CircuitBreaker
+	fallback   EventPublisher
 	logger     *slog.Logger
+	cbCfg      cbCfg
+	retryCfg   retryCfg
 }
 
-func NewBotClient(baseURL string, logger *slog.Logger) *BotClient {
-	return &BotClient{
-		baseURL: baseURL,
-		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
+func NewBotClient(
+	baseURL string,
+	logger *slog.Logger,
+	fallback EventPublisher,
+	cbCfg cbCfg,
+	retryCfg retryCfg,
+) *BotClient {
+	cbSettings := gobreaker.Settings{
+		Name:     "BotAPI-CircuitBreaker",
+		Interval: cbCfg.Interval,
+		Timeout:  cbCfg.WaitDuration,
+		ReadyToTrip: func(counts gobreaker.Counts) bool {
+			if counts.Requests < minRequestsForTrip {
+				return false
+			}
+			failureRate := float64(counts.TotalFailures) / float64(counts.Requests)
+			return failureRate >= (float64(cbCfg.FailureThreshold) / percentageDivisor)
 		},
-		logger: logger,
+		IsSuccessful: func(err error) bool {
+			if err == nil {
+				return true
+			}
+			if err := errors.Is(err, pkgerrors.ErrIgnoreError); err {
+				return true
+			}
+
+			return false
+		},
+	}
+
+	return &BotClient{
+		baseURL:    baseURL,
+		httpClient: &http.Client{},
+		cb:         gobreaker.NewCircuitBreaker(cbSettings),
+		fallback:   fallback,
+		logger:     logger,
+		cbCfg:      cbCfg,
+		retryCfg:   retryCfg,
 	}
 }
 
-func (c *BotClient) SendUpdate(update LinkUpdate) error {
+func (c *BotClient) SendUpdate(ctx context.Context, update botapi.LinkUpdate) error {
 	jsonData, err := json.Marshal(update)
 	if err != nil {
 		return fmt.Errorf("failed to marshal update: %w", err)
 	}
+	_, cbErr := c.cb.Execute(func() (interface{}, error) {
+		retryErr := retry.Do(
+			func() error {
+				attemptCtx, cancel := context.WithTimeout(ctx, c.retryCfg.Timeout)
+				defer cancel()
 
-	req, err := http.NewRequest(
-		http.MethodPost,
-		c.baseURL+"/updates",
-		bytes.NewBuffer(jsonData),
-	)
+				// Re-create the body for each attempt because it's consumed by the first Do() call
+				currentReq, rErr := http.NewRequestWithContext(attemptCtx, http.MethodPost, c.baseURL+"/updates", bytes.NewBuffer(jsonData))
+				if rErr != nil {
+					return retry.Unrecoverable(fmt.Errorf("failed to create retry request: %w", rErr))
+				}
+				currentReq.Header.Set("Content-Type", "application/json")
+
+				resp, doErr := c.httpClient.Do(currentReq)
+				if doErr != nil {
+					return doErr
+				}
+				defer func() { _ = resp.Body.Close() }()
+				if c.isRetryable(resp.StatusCode) {
+					return fmt.Errorf("retryable status: %d", resp.StatusCode)
+				}
+
+				if resp.StatusCode != http.StatusOK {
+					return retry.Unrecoverable(fmt.Errorf("bot error status: %d", resp.StatusCode))
+				}
+
+				return nil
+			},
+			retry.Attempts(uint(c.retryCfg.RetryAttempts)),
+			retry.Delay(c.retryCfg.RetryBackoff),
+			retry.DelayType(c.retryCfg.delayType()),
+			retry.LastErrorOnly(true),
+			retry.Context(ctx),
+		)
+
+		if retryErr != nil {
+			if c.isClientError(retryErr) || errors.Is(retryErr, context.Canceled) {
+				return nil, fmt.Errorf("%w: %w", pkgerrors.ErrIgnoreError, retryErr)
+			}
+			return nil, retryErr
+		}
+
+		return struct{}{}, nil
+	})
+	if cbErr != nil {
+		if errors.Is(cbErr, gobreaker.ErrOpenState) {
+			c.logger.Warn("circuit breaker is OPEN", slog.String("url", update.URL))
+		}
+		if errors.Is(cbErr, pkgerrors.ErrIgnoreError) {
+			c.logger.Warn("circuit breaker ignore error", slog.String("url", update.URL))
+			return cbErr
+		}
+		return c.handleFallback(ctx, update, cbErr)
+	}
+	c.logger.Info("update successfully sent via HTTP", slog.String("url", update.URL))
+	return nil
+}
+
+func (c *BotClient) SendCheckFailures(ctx context.Context, report botapi.CheckFailuresReport) error {
+	if len(report.Failures) == 0 {
+		return nil
+	}
+
+	jsonData, err := json.Marshal(report)
 	if err != nil {
-		return fmt.Errorf("failed to create request: %w", err)
+		return fmt.Errorf("failed to marshal check failures: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/check-failures", bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("failed to create check-failures request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("failed to send request to bot: %w", err)
-	}
-	defer resp.Body.Close()
+	_, cbErr := c.cb.Execute(func() (interface{}, error) {
+		retryErr := retry.Do(
+			func() error {
+				attemptCtx, cancel := context.WithTimeout(ctx, c.retryCfg.Timeout)
+				defer cancel()
 
-	if resp.StatusCode != http.StatusOK {
-		var errResp ApiErrorResponse
-		if decodeErr := json.NewDecoder(resp.Body).Decode(&errResp); decodeErr != nil {
-			return fmt.Errorf("bot returned status %d", resp.StatusCode)
+				currentReq, rErr := http.NewRequestWithContext(attemptCtx, http.MethodPost, c.baseURL+"/check-failures", bytes.NewBuffer(jsonData))
+				if rErr != nil {
+					return retry.Unrecoverable(fmt.Errorf("failed to create retry check-failures request: %w", rErr))
+				}
+				currentReq.Header.Set("Content-Type", "application/json")
+
+				resp, doErr := c.httpClient.Do(currentReq)
+
+				if doErr != nil {
+					return fmt.Errorf("network error sending check-failures: %w", doErr)
+				}
+				defer func() { _ = resp.Body.Close() }()
+				if c.isRetryable(resp.StatusCode) {
+					return fmt.Errorf("retryable status: %d", resp.StatusCode)
+				}
+				if resp.StatusCode != http.StatusOK {
+					return retry.Unrecoverable(fmt.Errorf("bot check-failures status: %d", resp.StatusCode))
+				}
+				return nil
+			},
+			retry.Attempts(uint(c.retryCfg.RetryAttempts)),
+			retry.Delay(c.retryCfg.RetryBackoff),
+			retry.DelayType(c.retryCfg.delayType()),
+			retry.LastErrorOnly(true),
+			retry.Context(ctx),
+		)
+		if retryErr != nil {
+			if c.isClientError(retryErr) || errors.Is(retryErr, context.Canceled) {
+				return retryErr, nil
+			}
+			return nil, retryErr
 		}
-		return fmt.Errorf("bot error [%s]: %s", errResp.Code, errResp.Description)
+		return struct{}{}, nil
+	})
+
+	if cbErr != nil {
+		if errors.Is(cbErr, gobreaker.ErrOpenState) {
+			c.logger.Warn("circuit breaker is OPEN for check-failures",
+				slog.Int64("chat_id", report.TgChatID))
+		}
+		return cbErr
 	}
 
-	c.logger.Info("уведомление отправлено в бот",
-		slog.String("url", update.URL),
-		slog.Int("chat_count", len(update.TgChatIds)),
-	)
-
+	c.logger.Info("check failure report sent to bot",
+		slog.Int64("chat_id", report.TgChatID),
+		slog.Int("failures", len(report.Failures)))
 	return nil
 }

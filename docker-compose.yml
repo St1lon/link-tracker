@@ -1,0 +1,493 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-linktracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-linktracker}
+      POSTGRES_DB: ${POSTGRES_DB:-linktracker}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  valkey-node-1: 
+    image: docker.io/bitnamilegacy/valkey-cluster:8.1.3
+    container_name: valkey-node-1
+    environment:
+      ALLOW_EMPTY_PASSWORD: ${ALLOW_EMPTY_PASSWORD:-yes}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-}
+      VALKEY_NODES: valkey-node-1 valkey-node-2 valkey-node-3
+      VALKEY_AOF_ENABLED: "no"
+      VALKEY_CLUSTER_ANNOUNCE_HOSTNAME: valkey-node-1
+      VALKEY_CLUSTER_PREFERRED_ENDPOINT_TYPE: hostname
+    volumes:
+      - valkey_data_1:/bitnami/valkey/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'if [ -n "$$VALKEY_PASSWORD" ]; then valkey-cli -a "$$VALKEY_PASSWORD" ping; else valkey-cli ping; fi | grep -q PONG',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+
+  valkey-node-2:
+    image: docker.io/bitnamilegacy/valkey-cluster:8.1.3
+    container_name: valkey-node-2
+    environment:
+      ALLOW_EMPTY_PASSWORD: ${ALLOW_EMPTY_PASSWORD:-yes}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-}
+      VALKEY_NODES: valkey-node-1 valkey-node-2 valkey-node-3
+      VALKEY_AOF_ENABLED: "no"
+      VALKEY_CLUSTER_ANNOUNCE_HOSTNAME: valkey-node-2
+      VALKEY_CLUSTER_PREFERRED_ENDPOINT_TYPE: hostname
+    volumes:
+      - valkey_data_2:/bitnami/valkey/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'if [ -n "$$VALKEY_PASSWORD" ]; then valkey-cli -a "$$VALKEY_PASSWORD" ping; else valkey-cli ping; fi | grep -q PONG',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+
+  valkey-node-3:
+    image: docker.io/bitnamilegacy/valkey-cluster:8.1.3
+    container_name: valkey-node-3
+    environment:
+      ALLOW_EMPTY_PASSWORD: ${ALLOW_EMPTY_PASSWORD:-yes}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-}
+      VALKEY_NODES: valkey-node-1 valkey-node-2 valkey-node-3
+      VALKEY_AOF_ENABLED: "no"
+      VALKEY_CLUSTER_ANNOUNCE_HOSTNAME: valkey-node-3
+      VALKEY_CLUSTER_PREFERRED_ENDPOINT_TYPE: hostname
+    volumes:
+      - valkey_data_3:/bitnami/valkey/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'if [ -n "$$VALKEY_PASSWORD" ]; then valkey-cli -a "$$VALKEY_PASSWORD" ping; else valkey-cli ping; fi | grep -q PONG',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+
+  valkey-cluster-creator:
+    image: docker.io/bitnamilegacy/valkey-cluster:8.1.3
+    container_name: valkey-cluster-creator
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-}
+    depends_on:
+      valkey-node-1:
+        condition: service_healthy
+      valkey-node-2:
+        condition: service_healthy
+      valkey-node-3:
+        condition: service_healthy
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        set -e
+        sleep 3
+        if [ -n "$$VALKEY_PASSWORD" ]; then
+          if valkey-cli -a "$$VALKEY_PASSWORD" -h valkey-node-1 -p 6379 cluster info 2>/dev/null | grep -q "cluster_state:ok"; then
+            exit 0
+          fi
+          valkey-cli -a "$$VALKEY_PASSWORD" --cluster create \
+            valkey-node-1:6379 valkey-node-2:6379 valkey-node-3:6379 \
+            --cluster-replicas 0 --cluster-yes
+        else
+          if valkey-cli -h valkey-node-1 -p 6379 cluster info 2>/dev/null | grep -q "cluster_state:ok"; then
+            exit 0
+          fi
+          valkey-cli --cluster create \
+            valkey-node-1:6379 valkey-node-2:6379 valkey-node-3:6379 \
+            --cluster-replicas 0 --cluster-yes
+        fi
+
+  kafka-1:
+    image: docker.io/bitnamilegacy/kafka:4.0.0
+    container_name: kafka-1
+    ports:
+      - "9095:9094"
+    environment:
+      KAFKA_KRAFT_CLUSTER_ID: abcdefghijklmnopqrstuv
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: broker,controller
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,EXTERNAL://127.0.0.1:9095
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_CFG_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - kafka_1_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  kafka-2:
+    image: docker.io/bitnamilegacy/kafka:4.0.0
+    container_name: kafka-2
+    ports:
+      - "9096:9094"
+    environment:
+      KAFKA_KRAFT_CLUSTER_ID: abcdefghijklmnopqrstuv
+      KAFKA_CFG_NODE_ID: 2
+      KAFKA_CFG_PROCESS_ROLES: broker,controller
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,EXTERNAL://127.0.0.1:9096
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_CFG_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - kafka_2_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  kafka-3:
+    image: docker.io/bitnamilegacy/kafka:4.0.0
+    container_name: kafka-3
+    ports:
+      - "9097:9094"
+    environment:
+      KAFKA_KRAFT_CLUSTER_ID: abcdefghijklmnopqrstuv
+      KAFKA_CFG_NODE_ID: 3
+      KAFKA_CFG_PROCESS_ROLES: broker,controller
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092,EXTERNAL://127.0.0.1:9097
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_CFG_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - kafka_3_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  init-kafka:
+    image: docker.io/bitnamilegacy/kafka:4.0.0
+    container_name: init_kafka
+    restart: on-failure
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+    environment:
+      KAFKA_TOPIC_UPDATES: ${KAFKA_TOPIC_UPDATES:-linktracker.updates.v1}
+      KAFKA_TOPIC_FAILURES: ${KAFKA_TOPIC_FAILURES:-linktracker.updates.dlq.v1}
+      KAFKA_TOPIC_RAW_UPDATES: ${KAFKA_TOPIC_RAW_UPDATES:-link.raw-updates}
+      KAFKA_TOPIC_PROCESSED_UPDATES: ${KAFKA_TOPIC_PROCESSED_UPDATES:-link.processed-updates}
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        for attempt in $$(seq 1 20); do
+          kafka-topics.sh --create --if-not-exists \
+            --topic "$$KAFKA_TOPIC_UPDATES" \
+            --partitions 6 \
+            --replication-factor 3 \
+            --config min.insync.replicas=2 \
+            --config retention.ms=604800000 \
+            --bootstrap-server kafka-1:9092 && break
+          echo "[init-kafka] retry $$attempt for topic $$KAFKA_TOPIC_UPDATES"
+          sleep 3
+          if [ $$attempt -eq 20 ]; then
+            exit 1
+          fi
+        done
+
+        for attempt in $$(seq 1 20); do
+          kafka-topics.sh --create --if-not-exists \
+            --topic "$$KAFKA_TOPIC_FAILURES" \
+            --partitions 3 \
+            --replication-factor 3 \
+            --config min.insync.replicas=2 \
+            --config retention.ms=1209600000 \
+            --bootstrap-server kafka-1:9092 && break
+          echo "[init-kafka] retry $$attempt for topic $$KAFKA_TOPIC_FAILURES"
+          sleep 3
+          if [ $$attempt -eq 20 ]; then
+            exit 1
+          fi
+        done
+
+        for attempt in $$(seq 1 20); do
+          kafka-topics.sh --create --if-not-exists \
+            --topic "$$KAFKA_TOPIC_RAW_UPDATES" \
+            --partitions 3 \
+            --replication-factor 3 \
+            --config min.insync.replicas=2 \
+            --config retention.ms=604800000 \
+            --bootstrap-server kafka-1:9092 && break
+          echo "[init-kafka] retry $$attempt for topic $$KAFKA_TOPIC_RAW_UPDATES"
+          sleep 3
+          if [ $$attempt -eq 20 ]; then
+            exit 1
+          fi
+        done
+
+        for attempt in $$(seq 1 20); do
+          kafka-topics.sh --create --if-not-exists \
+            --topic "$$KAFKA_TOPIC_PROCESSED_UPDATES" \
+            --partitions 3 \
+            --replication-factor 3 \
+            --config min.insync.replicas=2 \
+            --config retention.ms=604800000 \
+            --bootstrap-server kafka-1:9092 && break
+          echo "[init-kafka] retry $$attempt for topic $$KAFKA_TOPIC_PROCESSED_UPDATES"
+          sleep 3
+          if [ $$attempt -eq 20 ]; then
+            exit 1
+          fi
+        done
+
+  ai-agent:
+    build:
+      context: .
+      dockerfile: build/agent/Dockerfile
+    env_file:
+      - .env
+    environment:
+      KAFKA_BROKERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      KAFKA_TOPIC_RAW_UPDATES: ${KAFKA_TOPIC_RAW_UPDATES:-link.raw-updates}
+      KAFKA_TOPIC_PROCESSED_UPDATES: ${KAFKA_TOPIC_PROCESSED_UPDATES:-link.processed-updates}
+      KAFKA_TOPIC_DLQ: ${KAFKA_TOPIC_DLQ:-link.raw-updates.dlq}
+      KAFKA_CONSUMER_GROUP: ${KAFKA_CONSUMER_GROUP:-ai-agent.v1}
+      AGENT_MIN_LENGTH: ${AGENT_MIN_LENGTH:-20}
+      AGENT_SUMMARIZATION_THRESHOLD: ${AGENT_SUMMARIZATION_THRESHOLD:-500}
+      AGENT_SUMMARIZER_MODE: ${AGENT_SUMMARIZER_MODE:-stub}
+      AGENT_STOP_WORDS: ${AGENT_STOP_WORDS:-spam,ads,promo}
+      AGENT_EXCLUDED_AUTHORS: ${AGENT_EXCLUDED_AUTHORS:-bot-user}
+      AGENT_HUGGINGFACE_URL: ${AGENT_HUGGINGFACE_URL:-}
+      AGENT_HUGGINGFACE_API_KEY: ${AGENT_HUGGINGFACE_API_KEY:-}
+      AGENT_HIGH_KEYWORDS: ${AGENT_HIGH_KEYWORDS:-critical,urgent,breaking,security}
+      AGENT_LOW_KEYWORDS: ${AGENT_LOW_KEYWORDS:-minor,typo,chore,docs}
+      AGENT_GROUPING_WINDOW_MS: ${AGENT_GROUPING_WINDOW_MS:-30000}
+      AGENT_METRICS_PORT: 8013
+      PROMETHEUS_PUSHGATEWAY_URL: http://pushgateway:9091
+    ports:
+      - "8013:8013"
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+      init-kafka:
+        condition: service_completed_successfully
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.7.1
+    container_name: schema-registry
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+    ports:
+      - "8088:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka-1:9092,PLAINTEXT://kafka-2:9092,PLAINTEXT://kafka-3:9092
+      SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: BACKWARD
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/subjects > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  bot:
+    build:
+      context: .
+      dockerfile: build/bot/Dockerfile
+    env_file:
+      - .env
+    environment:
+      SCRAPPER_URL: http://scrapper:8081
+      KAFKA_BROKERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      KAFKA_TOPIC_UPDATES: ${KAFKA_TOPIC_UPDATES:-linktracker.updates.v1}
+      KAFKA_TOPIC_FAILURES: ${KAFKA_TOPIC_FAILURES:-linktracker.updates.dlq.v1}
+      KAFKA_TOPIC_PROCESSED_UPDATES: ${KAFKA_TOPIC_PROCESSED_UPDATES:-link.processed-updates}
+      KAFKA_CONSUMER_IDEMPOTENCY_TTL: 24h
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      REDIS_ADDR: valkey-node-1:6379,valkey-node-2:6379,valkey-node-3:6379
+      REDIS_PASSWORD: ${VALKEY_PASSWORD:-}
+      REDIS_DB: "0"
+      BOT_METRICS_PORT: 8011
+      PROMETHEUS_PUSHGATEWAY_URL: http://pushgateway:9091
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+      - "8011:8011"
+    depends_on:
+      scrapper:
+        condition: service_started
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+      init-kafka:
+        condition: service_completed_successfully
+      schema-registry:
+        condition: service_healthy
+      valkey-cluster-creator:
+        condition: service_completed_successfully
+
+  scrapper:
+    build:
+      context: .
+      dockerfile: build/scrapper/Dockerfile
+    env_file:
+      - .env
+    environment:
+      DB_DSN: postgres://${POSTGRES_USER:-linktracker}:${POSTGRES_PASSWORD:-linktracker}@postgres:5432/${POSTGRES_DB:-linktracker}?sslmode=disable
+      BOT_URL: http://bot:8080
+      KAFKA_BROKERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      KAFKA_TOPIC_UPDATES: ${KAFKA_TOPIC_UPDATES:-linktracker.updates.v1}
+      KAFKA_TOPIC_FAILURES: ${KAFKA_TOPIC_FAILURES:-linktracker.updates.dlq.v1}
+      KAFKA_TOPIC_RAW_UPDATES: ${KAFKA_TOPIC_RAW_UPDATES:-link.raw-updates}
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      SCRAPPER_METRICS_PORT: 8012
+      PROMETHEUS_PUSHGATEWAY_URL: http://pushgateway:9091
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+      - "8012:8012"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+      init-kafka:
+        condition: service_completed_successfully
+      schema-registry:
+        condition: service_healthy
+      valkey-cluster-creator:
+        condition: service_completed_successfully
+
+  migrations:
+    image: migrate/migrate
+    volumes:
+      - ./migrations:/migrations
+    command:
+      [
+        "-path",
+        "/migrations",
+        "-database",
+        "postgres://${POSTGRES_USER:-linktracker}:${POSTGRES_PASSWORD:-linktracker}@postgres:5432/${POSTGRES_DB:-linktracker}?sslmode=disable",
+        "up",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  pushgateway:
+    image: prom/pushgateway:v1.11.1
+    ports:
+      - "9093:9091"
+
+  prometheus:
+    image: prom/prometheus:v3.4.0
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9092:9090"
+    volumes:
+      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      bot:
+        condition: service_started
+      scrapper:
+        condition: service_started
+      ai-agent:
+        condition: service_started
+      pushgateway:
+        condition: service_started
+
+  grafana:
+    image: grafana/grafana-oss:12.0.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:
+  kafka_1_data:
+  kafka_2_data:
+  kafka_3_data:
+  valkey_data_1:
+    driver: local
+  valkey_data_2:
+    driver: local
+  valkey_data_3:
+    driver: local

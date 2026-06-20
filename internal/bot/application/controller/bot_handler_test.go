@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/application/controller"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/application/usecase"
 	domainmocks "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/domain/mocks"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/botapi"
 )
@@ -24,7 +25,8 @@ func newBotTestServer(t *testing.T) (*httptest.Server, *domainmocks.MessageSende
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelError}))
 	sender := domainmocks.NewMessageSender(t)
-	h := controller.NewBotHandler(sender, logger)
+	uc := usecase.NewNotifyUseCase(sender)
+	h := controller.NewBotHandler(uc, logger)
 	r := chi.NewRouter()
 	r.Post("/updates", h.HandleUpdate)
 	return httptest.NewServer(r), sender
@@ -47,7 +49,7 @@ func TestBot_Updates_ValidRequest(t *testing.T) {
 	update := botapi.LinkUpdate{
 		URL:         "https://github.com/user/repo",
 		Description: &desc,
-		TgChatIds:   []int64{1, 2},
+		TgChatIDs:   []int64{1, 2},
 	}
 	sender.EXPECT().Send(int64(1), mock.AnythingOfType("string")).Return(nil).Once()
 	sender.EXPECT().Send(int64(2), mock.AnythingOfType("string")).Return(nil).Once()
@@ -63,7 +65,7 @@ func TestBot_Updates_MissingURL(t *testing.T) {
 	srv, _ := newBotTestServer(t)
 	defer srv.Close()
 
-	resp := postJSON(t, srv.URL, map[string]any{"tgChatIds": []int64{1}})
+	resp := postJSON(t, srv.URL, map[string]any{"tgChatIDs": []int64{1}})
 	defer resp.Body.Close()
 
 	assert.NotEqual(t, http.StatusOK, resp.StatusCode)
@@ -76,7 +78,6 @@ func TestBot_Updates_MissingChatIDs(t *testing.T) {
 
 	resp := postJSON(t, srv.URL, map[string]any{"url": "https://github.com/user/repo"})
 	defer resp.Body.Close()
-
 	assert.NotEqual(t, http.StatusOK, resp.StatusCode)
 }
 
@@ -99,7 +100,7 @@ func TestBot_Updates_AllSendsFailed(t *testing.T) {
 
 	update := botapi.LinkUpdate{
 		URL:       "https://github.com/user/repo",
-		TgChatIds: []int64{1, 2},
+		TgChatIDs: []int64{1, 2},
 	}
 
 	sendErr := errors.New("telegram unavailable")
@@ -119,7 +120,7 @@ func TestBot_Updates_PartialSuccess(t *testing.T) {
 
 	update := botapi.LinkUpdate{
 		URL:       "https://github.com/user/repo",
-		TgChatIds: []int64{1, 2},
+		TgChatIDs: []int64{1, 2},
 	}
 
 	sender.EXPECT().Send(int64(1), mock.AnythingOfType("string")).Return(nil).Once()

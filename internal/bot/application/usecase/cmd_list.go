@@ -1,19 +1,20 @@
 package usecase
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"strings"
 
-	port "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/application/port"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/application/port"
 )
 
-func (uc *BotUseCase) HandleList(chatID int64, tag string) error {
-	return uc.handleList(chatID, strings.TrimSpace(tag))
+func (uc *BotUseCase) HandleList(ctx context.Context, chatID int64, tag string) error {
+	return uc.handleList(ctx, chatID, strings.TrimSpace(tag))
 }
 
-func (uc *BotUseCase) handleList(chatID int64, tag string) error {
-	links, err := uc.scrapper.GetLinks(chatID)
+func (uc *BotUseCase) handleList(ctx context.Context, chatID int64, tag string) error {
+	links, err := uc.scrapper.GetLinks(ctx, chatID)
 	if err != nil {
 		uc.logger.Error("ошибка получения списка ссылок",
 			slog.Int64("chat_id", chatID),
@@ -44,15 +45,17 @@ func (uc *BotUseCase) handleList(chatID int64, tag string) error {
 
 	var sb strings.Builder
 	if tag != "" {
-		sb.WriteString(fmt.Sprintf("Ссылки с тегом \"#%s\" (%d):\n\n", tag, len(links)))
+		fmt.Fprintf(&sb, "Ссылки с тегом \"#%s\" (%d):\n\n", tag, len(links))
 	} else {
-		sb.WriteString(fmt.Sprintf("Отслеживаемые ссылки (%d):\n\n", len(links)))
+		fmt.Fprintf(&sb, "Отслеживаемые ссылки (%d):\n\n", len(links))
 	}
 	for i, l := range links {
-		sb.WriteString(fmt.Sprintf("%d. %s", i+1, l.URL))
-		allLabels := append(l.Tags, l.Filters...)
+		fmt.Fprintf(&sb, "%d. %s", i+1, l.URL)
+		allLabels := make([]string, 0, len(l.Tags)+len(l.Filters))
+		allLabels = append(allLabels, l.Tags...)
+		allLabels = append(allLabels, l.Filters...)
 		if len(allLabels) > 0 {
-			sb.WriteString(fmt.Sprintf("\n   🏷 %s", strings.Join(allLabels, ", ")))
+			fmt.Fprintf(&sb, "\n   🏷 %s", strings.Join(allLabels, ", "))
 		}
 		sb.WriteString("\n\n")
 	}

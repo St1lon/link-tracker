@@ -1,0 +1,319 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Количество пользовательских сообщений без Telegram slash-команд в секунду.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "msgps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "targets": [
+        {
+          "expr": "sum by (application) (rate(telegram_requests_total{job=~\"$application\",app_type=~\"$app_type\",request_type=\"message\"}[1m]))",
+          "legendFormat": "{{application}}",
+          "refId": "A"
+        }
+      ],
+      "title": "User Messages per Second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Текущее количество ссылок в БД, поставленных на мониторинг, с разделением по домену.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "targets": [
+        {
+          "expr": "links_on_track_total{job=~\"$application\",app_type=~\"$app_type\"}",
+          "legendFormat": "{{tracked_source}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Tracked Links by Domain",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "p50, p95 и p99 времени одной scrape-операции по внешнему источнику.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "id": 3,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, scope_type) (rate(request_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"external_source\"}[5m])))",
+          "legendFormat": "p50 {{scope_type}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, scope_type) (rate(request_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"external_source\"}[5m])))",
+          "legendFormat": "p95 {{scope_type}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, scope_type) (rate(request_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"external_source\"}[5m])))",
+          "legendFormat": "p99 {{scope_type}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Scrape Duration Percentiles",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "p50, p95 и p99 времени обработки команды Bot и операций Bot -> Scrapper.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "id": 4,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, scope_type) (rate(command_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"telegram_command\"}[5m])))",
+          "legendFormat": "p50 {{scope_type}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, scope_type) (rate(command_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"telegram_command\"}[5m])))",
+          "legendFormat": "p95 {{scope_type}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, scope_type) (rate(command_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"telegram_command\"}[5m])))",
+          "legendFormat": "p99 {{scope_type}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Bot Command Duration Percentiles",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "p50, p95 и p99 времени обращения AI Agent к LLM/summarizer.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
+      "id": 7,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, scope_type) (rate(request_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"llm_agent\"}[5m])))",
+          "legendFormat": "p50 {{scope_type}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, scope_type) (rate(request_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"llm_agent\"}[5m])))",
+          "legendFormat": "p95 {{scope_type}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, scope_type) (rate(request_duration_ms_total_bucket{job=~\"$application\",app_type=~\"$app_type\",scope=\"llm_agent\"}[5m])))",
+          "legendFormat": "p99 {{scope_type}}",
+          "refId": "C"
+        }
+      ],
+      "title": "LLM Operation Duration Percentiles",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Количество Telegram update-запросов к Bot в секунду, разделенное по типу пользовательского ввода.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      },
+      "id": 5,
+      "targets": [
+        {
+          "expr": "sum by (request_type) (rate(telegram_requests_total{job=~\"$application\",app_type=~\"$app_type\"}[1m]))",
+          "legendFormat": "{{request_type}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Telegram Requests",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Количество успешно отправленных Bot-нотификаций в секунду.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 6,
+      "targets": [
+        {
+          "expr": "sum by (application) (rate(sent_notification_total{job=~\"$application\",app_type=~\"$app_type\"}[1m]))",
+          "legendFormat": "{{application}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Sent Notifications",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 41,
+  "tags": [
+    "link-tracker",
+    "business"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "bot|scrapper|agent",
+          "value": "bot|scrapper|agent"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up, app_type)",
+        "includeAll": true,
+        "label": "Application Type",
+        "multi": true,
+        "name": "app_type",
+        "options": [],
+        "query": {
+          "query": "label_values(up, app_type)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "/bot|scrapper|agent/",
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "bot|scrapper|agent",
+          "value": "bot|scrapper|agent"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up{app_type=~\"$app_type\"}, application)",
+        "includeAll": true,
+        "label": "Application",
+        "multi": true,
+        "name": "application",
+        "options": [],
+        "query": {
+          "query": "label_values(up{app_type=~\"$app_type\"}, application)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Link Tracker Business Metrics",
+  "uid": "link-tracker-business",
+  "version": 1
+}

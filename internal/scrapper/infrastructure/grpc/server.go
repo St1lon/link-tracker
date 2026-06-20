@@ -1,117 +1,75 @@
-package scrappergrpc
+package grpc
 
 import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase"
+	registerchat "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/chat/register"
+	unregisterchat "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/chat/unregister"
+	addlink "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/link/add"
+	getlinks "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/link/get"
+	removelink "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/link/remove"
+	createsubtag "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/subscriptiontag/create"
+	deletesubtag "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/application/usecase/subscriptiontag/delete"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/scrapper/domain"
-	pkgerror "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errors"
+	pkgerror "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
 	scrapperv1 "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/grpc/scrapperv1"
 )
 
 type ScrapperGrpcServer struct {
 	scrapperv1.UnimplementedScrapperServiceServer
-	uc     *usecase.ScrapperUseCase
-	logger *slog.Logger
+	registerChatUC   *registerchat.Usecase
+	unregisterChatUC *unregisterchat.Usecase
+	addLinkUC        *addlink.Usecase
+	removeLinkUC     *removelink.Usecase
+	getLinksUC       *getlinks.Usecase
+	createSubTagUC   *createsubtag.Usecase
+	deleteSubTagUC   *deletesubtag.Usecase
+	logger           *slog.Logger
 }
 
-func NewScrapperGrpcServer(uc *usecase.ScrapperUseCase, logger *slog.Logger) *ScrapperGrpcServer {
-	return &ScrapperGrpcServer{uc: uc, logger: logger}
-}
-
-func (s *ScrapperGrpcServer) RegisterChat(ctx context.Context, req *scrapperv1.RegisterChatRequest) (*scrapperv1.RegisterChatResponse, error) {
-	if ctx.Err() != nil {
-		return nil, status.FromContextError(ctx.Err()).Err()
+func NewScrapperGrpcServer(
+	registerChatUC *registerchat.Usecase,
+	unregisterChatUC *unregisterchat.Usecase,
+	addLinkUC *addlink.Usecase,
+	removeLinkUC *removelink.Usecase,
+	getLinksUC *getlinks.Usecase,
+	createSubTagUC *createsubtag.Usecase,
+	deleteSubTagUC *deletesubtag.Usecase,
+	logger *slog.Logger,
+) *ScrapperGrpcServer {
+	return &ScrapperGrpcServer{
+		registerChatUC:   registerChatUC,
+		unregisterChatUC: unregisterChatUC,
+		addLinkUC:        addLinkUC,
+		removeLinkUC:     removeLinkUC,
+		getLinksUC:       getLinksUC,
+		createSubTagUC:   createSubTagUC,
+		deleteSubTagUC:   deleteSubTagUC,
+		logger:           logger,
 	}
-	if err := s.uc.RegisterChat(domain.ChatId(req.ChatId)); err != nil {
-		s.logger.Warn("grpc RegisterChat failed", slog.Int64("chat_id", req.ChatId), slog.String("err", err.Error()))
-		if errors.Is(err, pkgerror.ErrRegisterChatAlreadyExists) {
-			return nil, status.Error(codes.AlreadyExists, err.Error())
+}
+
+func (s *ScrapperGrpcServer) DeleteSubscriptionTags(ctx context.Context, req *scrapperv1.DeleteSubscriptionTagsRequest) (*scrapperv1.LinkResponse, error) {
+	exec := func(c context.Context, name string) error {
+		reqDto := &deletesubtag.Request{
+			ChatID: domain.ChatID(req.ChatID),
+			RawURL: req.Url,
+			Name:   name,
+			Kind:   req.Kind,
 		}
-		return nil, status.Error(codes.Internal, err.Error())
+		return s.deleteSubTagUC.Execute(c, reqDto)
 	}
-	return &scrapperv1.RegisterChatResponse{}, nil
-}
-
-func (s *ScrapperGrpcServer) UnregisterChat(ctx context.Context, req *scrapperv1.UnregisterChatRequest) (*scrapperv1.UnregisterChatResponse, error) {
-	if ctx.Err() != nil {
-		return nil, status.FromContextError(ctx.Err()).Err()
-	}
-	if err := s.uc.UnregisterChat(domain.ChatId(req.ChatId)); err != nil {
-		s.logger.Warn("grpc UnregisterChat failed", slog.Int64("chat_id", req.ChatId), slog.String("err", err.Error()))
-		if errors.Is(err, pkgerror.ErrUnregisterChatDoesntExist) {
-			return nil, status.Error(codes.NotFound, err.Error())
-		}
-		return nil, status.Error(codes.Internal, err.Error())
-	}
-	return &scrapperv1.UnregisterChatResponse{}, nil
-}
-
-func (s *ScrapperGrpcServer) AddLink(ctx context.Context, req *scrapperv1.AddLinkRequest) (*scrapperv1.LinkResponse, error) {
-	if ctx.Err() != nil {
-		return nil, status.FromContextError(ctx.Err()).Err()
-	}
-	link, err := s.uc.AddLink(domain.ChatId(req.ChatId), req.Url, req.Tags)
+	res, err := s.processSubTags(ctx, req.ChatID, req.Url, req.Kind, req.Names, exec)
 	if err != nil {
-		s.logger.Warn("grpc AddLink failed", slog.Int64("chat_id", req.ChatId), slog.String("url", req.Url), slog.String("err", err.Error()))
-		switch {
-		case errors.Is(err, pkgerror.ErrChatNotFound):
-			return nil, status.Error(codes.NotFound, err.Error())
-		case errors.Is(err, pkgerror.ErrAddLinkAlreadyExists):
-			return nil, status.Error(codes.AlreadyExists, err.Error())
-		case errors.Is(err, pkgerror.ErrInvalidURL):
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		default:
-			return nil, status.Error(codes.Internal, err.Error())
-		}
+		return nil, err
 	}
-	return domainToResponse(link), nil
-}
-
-func (s *ScrapperGrpcServer) RemoveLink(ctx context.Context, req *scrapperv1.RemoveLinkRequest) (*scrapperv1.LinkResponse, error) {
-	if ctx.Err() != nil {
-		return nil, status.FromContextError(ctx.Err()).Err()
-	}
-	link, err := s.uc.RemoveLink(domain.ChatId(req.ChatId), req.Url)
-	if err != nil {
-		s.logger.Warn("grpc RemoveLink failed", slog.Int64("chat_id", req.ChatId), slog.String("url", req.Url), slog.String("err", err.Error()))
-		switch {
-		case errors.Is(err, pkgerror.ErrChatNotFound),
-			errors.Is(err, pkgerror.ErrLinkNotFound),
-			errors.Is(err, pkgerror.ErrRemoveLinkDoesntExistOnChat):
-			return nil, status.Error(codes.NotFound, err.Error())
-		default:
-			return nil, status.Error(codes.Internal, err.Error())
-		}
-	}
-	return domainToResponse(link), nil
-}
-
-func (s *ScrapperGrpcServer) GetLinks(ctx context.Context, req *scrapperv1.GetLinksRequest) (*scrapperv1.ListLinksResponse, error) {
-	if ctx.Err() != nil {
-		return nil, status.FromContextError(ctx.Err()).Err()
-	}
-	links, err := s.uc.GetLinks(domain.ChatId(req.ChatId))
-	if err != nil {
-		s.logger.Warn("grpc GetLinks failed", slog.Int64("chat_id", req.ChatId), slog.String("err", err.Error()))
-		if errors.Is(err, pkgerror.ErrChatNotFound) {
-			return nil, status.Error(codes.NotFound, err.Error())
-		}
-		return nil, status.Error(codes.Internal, err.Error())
-	}
-	resp := &scrapperv1.ListLinksResponse{
-		Links: make([]*scrapperv1.LinkResponse, 0, len(links)),
-	}
-	for _, l := range links {
-		resp.Links = append(resp.Links, domainToResponse(l))
-	}
-	resp.Size = int32(len(resp.Links))
-	return resp, nil
+	return res, nil
 }
 
 func domainToResponse(l *domain.TrackedLink) *scrapperv1.LinkResponse {
@@ -121,4 +79,58 @@ func domainToResponse(l *domain.TrackedLink) *scrapperv1.LinkResponse {
 		Tags:    l.Tags,
 		Filters: l.Filters,
 	}
+}
+
+func (s *ScrapperGrpcServer) handleSubTagGRPCError(err error) error {
+	switch {
+	case errors.Is(err, pkgerror.ErrChatNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, pkgerror.ErrSubscriptionNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, pkgerror.ErrSubscriptionTagAlreadyExists):
+		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, pkgerror.ErrSubscriptionTagNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, pkgerror.ErrSubscriptionTagInvalidKind):
+		return status.Error(codes.InvalidArgument, err.Error())
+	default:
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+}
+
+type subTagExecutor func(ctx context.Context, name string) error
+
+func (s *ScrapperGrpcServer) processSubTags(ctx context.Context, chatID int64, url string, kind string, names []string, exec subTagExecutor) (*scrapperv1.LinkResponse, error) {
+	if ctx.Err() != nil {
+		return nil, status.FromContextError(ctx.Err()).Err()
+	}
+	for _, rawName := range names {
+		name := strings.TrimSpace(rawName)
+		if name == "" {
+			continue
+		}
+		if err := exec(ctx, name); err != nil {
+			s.logger.Warn("grpc sub tags execution failed",
+				slog.Int64("chat_id", chatID),
+				slog.String("url", url),
+				slog.String("kind", kind),
+				slog.String("err", err.Error()),
+			)
+			return nil, s.handleSubTagGRPCError(err)
+		}
+	}
+	clean := make([]string, 0, len(names))
+	for _, raw := range names {
+		if t := strings.TrimSpace(raw); t != "" {
+			clean = append(clean, t)
+		}
+	}
+	out := &scrapperv1.LinkResponse{Url: url}
+	switch strings.ToLower(strings.TrimSpace(kind)) {
+	case "filter":
+		out.Filters = clean
+	default:
+		out.Tags = clean
+	}
+	return out, nil
 }

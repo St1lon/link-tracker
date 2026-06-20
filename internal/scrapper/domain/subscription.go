@@ -1,7 +1,7 @@
 package domain
 
 type Subscription struct {
-	ChatID  ChatId
+	ChatID  ChatID
 	LinkID  int64
 	URL     URL
 	Tags    []string

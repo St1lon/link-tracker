@@ -24,7 +24,10 @@ go.work
 *.swp
 *.swo
 *~
-
+*.txt
+*.json
+!example_pql.txt
+!configs/grafana/dashboards/*.json
 .DS_Store
 Thumbs.db
 

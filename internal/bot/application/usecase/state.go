@@ -9,6 +9,10 @@ const (
 	StateTrackWaitingURL
 	StateTrackWaitingTags
 	StateUntrackWaitingURL
+	StateAddTagWaitingURL
+	StateAddTagWaitingTags
+	StateDelTagWaitingURL
+	StateDelTagWaitingTagName
 )
 
 type chatSession struct {

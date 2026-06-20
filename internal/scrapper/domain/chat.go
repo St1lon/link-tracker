@@ -1,9 +1,11 @@
 package domain
 
-type ChatId int64
+import "context"
+
+type ChatID int64
 
 type ChatRepository interface {
-	Register(chatID ChatId) error
-	Unregister(chatID ChatId) error
-	IsExists(chatID ChatId) bool
+	Register(ctx context.Context, chatID ChatID) error
+	Unregister(ctx context.Context, chatID ChatID) error
+	IsExists(ctx context.Context, chatID ChatID) bool
 }

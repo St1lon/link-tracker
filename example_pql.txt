@@ -1,0 +1,120 @@
+# Variables used in Grafana:
+# $app_type      = bot|scrapper|agent
+# $application  = bot|scrapper|agent
+
+# RED: request rate by application.
+sum by (job) (rate(http_requests_total{job=~"$application"}[1m]))
+
+# RED: HTTP 5xx error ratio by application.
+sum by (job) (rate(http_requests_total{job=~"$application",status=~"5.."}[1m]))
+/
+sum by (job) (rate(http_requests_total{job=~"$application"}[1m]))
+
+# RED: p95 HTTP latency.
+histogram_quantile(
+  0.95,
+  sum by (le, job) (rate(http_request_duration_seconds_bucket{job=~"$application"}[5m]))
+)
+
+# Memory: process RAM and Go heap.
+process_resident_memory_bytes{job=~"$application"}
+go_memstats_heap_inuse_bytes{job=~"$application"}
+
+# Business: user messages per second.
+sum by (application) (
+  rate(telegram_requests_total{job=~"$application",app_type=~"$app_type",request_type="message"}[1m])
+)
+
+# Business: active tracked links by domain.
+links_on_track_total{job=~"$application",app_type=~"$app_type"}
+
+# Business: p50/p95/p99 scrape duration by source domain.
+histogram_quantile(
+  0.50,
+  sum by (le, scope_type) (
+    rate(request_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="external_source"}[5m])
+  )
+)
+histogram_quantile(
+  0.95,
+  sum by (le, scope_type) (
+    rate(request_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="external_source"}[5m])
+  )
+)
+histogram_quantile(
+  0.99,
+  sum by (le, scope_type) (
+    rate(request_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="external_source"}[5m])
+  )
+)
+
+# Business: p50/p95/p99 Bot command processing duration.
+histogram_quantile(
+  0.50,
+  sum by (le, scope_type) (
+    rate(command_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="telegram_command"}[5m])
+  )
+)
+histogram_quantile(
+  0.95,
+  sum by (le, scope_type) (
+    rate(command_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="telegram_command"}[5m])
+  )
+)
+histogram_quantile(
+  0.99,
+  sum by (le, scope_type) (
+    rate(command_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="telegram_command"}[5m])
+  )
+)
+
+# Business: Bot -> Scrapper API operation duration.
+histogram_quantile(
+  0.95,
+  sum by (le, scope_type) (
+    rate(command_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="scrapper_sync_api"}[5m])
+  )
+)
+
+# Business: AI Agent LLM/summarizer operation p50/p95/p99.
+histogram_quantile(
+  0.50,
+  sum by (le, scope_type) (
+    rate(request_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="llm_agent"}[5m])
+  )
+)
+histogram_quantile(
+  0.95,
+  sum by (le, scope_type) (
+    rate(request_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="llm_agent"}[5m])
+  )
+)
+histogram_quantile(
+  0.99,
+  sum by (le, scope_type) (
+    rate(request_duration_ms_total_bucket{job=~"$application",app_type=~"$app_type",scope="llm_agent"}[5m])
+  )
+)
+
+# Business: Telegram requests to Bot by request type.
+sum by (request_type) (
+  rate(telegram_requests_total{job=~"$application",app_type=~"$app_type"}[1m])
+)
+
+# Business: handled bot commands by command name.
+sum by (command) (
+  rate(command_requests_total{job=~"$application",app_type=~"$app_type"}[1m])
+)
+
+# Business: sent notifications.
+sum by (application) (
+  rate(sent_notification_total{job=~"$application",app_type=~"$app_type"}[1m])
+)
+
+# Scrapper: incoming API requests by source.
+sum by (source) (
+  rate(api_requests_total{job=~"$application",app_type=~"$app_type"}[1m])
+)
+
+# Grafana alert expression: RAM greater than 512 MiB.
+max(process_resident_memory_bytes{app_type=~"bot|scrapper|agent"}) by (job) > 536870912

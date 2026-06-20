@@ -1,0 +1,34 @@
+{
+  "type": "record",
+  "name": "CheckFailuresReport",
+  "namespace": "com.example.notification",
+  "fields": [
+    {
+      "name": "tgChatId",
+      "type": "long",
+      "doc": "ИД чата"
+    },
+    {
+      "name": "failures",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "LinkCheckFailure",
+          "fields": [
+            {
+              "name": "url",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "doc": "Ошибки проверки ссылок"
+    }
+  ]
+}
+

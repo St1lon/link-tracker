@@ -3,6 +3,8 @@
 package mocks
 
 import (
+	"context"
+
 	botapi "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/botapi"
 
 	mock "github.com/stretchr/testify/mock"
@@ -22,16 +24,16 @@ func (_m *BotNotifier) EXPECT() *BotNotifier_Expecter {
 }
 
 // SendUpdate provides a mock function with given fields: update
-func (_m *BotNotifier) SendUpdate(update botapi.LinkUpdate) error {
-	ret := _m.Called(update)
+func (_m *BotNotifier) SendUpdate(ctx context.Context, update botapi.LinkUpdate) error {
+	ret := _m.Called(ctx, update)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SendUpdate")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(botapi.LinkUpdate) error); ok {
-		r0 = rf(update)
+	if rf, ok := ret.Get(0).(func(context.Context, botapi.LinkUpdate) error); ok {
+		r0 = rf(ctx, update)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -47,12 +49,12 @@ type BotNotifier_SendUpdate_Call struct {
 // SendUpdate is a helper method to define mock.On call
 //   - update botapi.LinkUpdate
 func (_e *BotNotifier_Expecter) SendUpdate(update interface{}) *BotNotifier_SendUpdate_Call {
-	return &BotNotifier_SendUpdate_Call{Call: _e.mock.On("SendUpdate", update)}
+	return &BotNotifier_SendUpdate_Call{Call: _e.mock.On("SendUpdate", mock.Anything, update)}
 }
 
-func (_c *BotNotifier_SendUpdate_Call) Run(run func(update botapi.LinkUpdate)) *BotNotifier_SendUpdate_Call {
+func (_c *BotNotifier_SendUpdate_Call) Run(run func(ctx context.Context, update botapi.LinkUpdate)) *BotNotifier_SendUpdate_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(botapi.LinkUpdate))
+		run(args[0].(context.Context), args[1].(botapi.LinkUpdate))
 	})
 	return _c
 }
@@ -62,9 +64,27 @@ func (_c *BotNotifier_SendUpdate_Call) Return(_a0 error) *BotNotifier_SendUpdate
 	return _c
 }
 
-func (_c *BotNotifier_SendUpdate_Call) RunAndReturn(run func(botapi.LinkUpdate) error) *BotNotifier_SendUpdate_Call {
+func (_c *BotNotifier_SendUpdate_Call) RunAndReturn(run func(context.Context, botapi.LinkUpdate) error) *BotNotifier_SendUpdate_Call {
 	_c.Call.Return(run)
 	return _c
+}
+
+// SendCheckFailures provides a mock function with given fields: ctx, report
+func (_m *BotNotifier) SendCheckFailures(ctx context.Context, report botapi.CheckFailuresReport) error {
+	ret := _m.Called(ctx, report)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SendCheckFailures")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, botapi.CheckFailuresReport) error); ok {
+		r0 = rf(ctx, report)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
 }
 
 // NewBotNotifier creates a new instance of BotNotifier. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.

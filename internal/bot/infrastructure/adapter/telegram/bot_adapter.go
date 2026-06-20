@@ -1,11 +1,24 @@
 package telegram
 
 import (
+	"fmt"
 	"log/slog"
+	"net/http"
+	"time"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/domain"
-	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errors"
+	pkgerrors "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/errs"
+)
+
+const (
+	getUpdatesLongPollSeconds    = 60
+	additionalDeadlineSeconds    = 30
+	defaultMaxIdleConns          = 10
+	defaultIdleConnTimeout       = 90 * time.Second
+	defaultResponseHeaderTimeout = 30 * time.Second
+	defaultTLSHandshakeTimeout   = 30 * time.Second
 )
 
 type BotAdapter struct {
@@ -14,12 +27,22 @@ type BotAdapter struct {
 }
 
 func NewBotAdapter(token string, logger *slog.Logger) (*BotAdapter, error) {
-	bot, err := tgbotapi.NewBotAPI(token)
+	clientDeadline := time.Duration(getUpdatesLongPollSeconds+additionalDeadlineSeconds) * time.Second
+	bot, err := tgbotapi.NewBotAPIWithClient(token, tgbotapi.APIEndpoint, &http.Client{
+		Timeout: clientDeadline,
+		Transport: &http.Transport{
+			MaxIdleConns:          defaultMaxIdleConns,
+			IdleConnTimeout:       defaultIdleConnTimeout,
+			DisableCompression:    true,
+			ResponseHeaderTimeout: defaultResponseHeaderTimeout,
+			TLSHandshakeTimeout:   defaultTLSHandshakeTimeout,
+		},
+	})
 	if err != nil {
-		return nil, pkgerrors.New("NewBotAdapter", err.Error())
+		wrapErr := pkgerrors.WrapErr(pkgerrors.New("NewBotAdapter", "bot authorization failed"), err)
+		return nil, fmt.Errorf("%w", wrapErr)
 	}
-
-	logger.Info("бот авторизован",
+	logger.Info("bot authorized",
 		slog.String("username", bot.Self.UserName),
 		slog.Int64("bot_id", bot.Self.ID))
 
@@ -31,9 +54,9 @@ func NewBotAdapter(token string, logger *slog.Logger) (*BotAdapter, error) {
 
 func (b *BotAdapter) GetUpdates() tgbotapi.UpdatesChannel {
 	u := tgbotapi.NewUpdate(0)
-	u.Timeout = 60
+	u.Timeout = getUpdatesLongPollSeconds
 
-	b.logger.Info("начинаю получать обновления", slog.Int("timeout", u.Timeout))
+	b.logger.Info("starting to receive updates", slog.Int("timeout", u.Timeout))
 
 	return b.api.GetUpdatesChan(u)
 }
@@ -43,13 +66,13 @@ func (b *BotAdapter) SendMessage(chatID int64, text string) error {
 
 	_, err := b.api.Send(msg)
 	if err != nil {
-		b.logger.Error("ошибка отправки сообщения",
+		b.logger.Error("message send failed",
 			slog.Int64("chat_id", chatID),
 			slog.String("error", err.Error()))
 		return pkgerrors.New("SendMessage", err.Error())
 	}
 
-	b.logger.Debug("сообщение отправлено",
+	b.logger.Debug("message sent",
 		slog.Int64("chat_id", chatID),
 		slog.Int("text_length", len(text)))
 
@@ -65,12 +88,12 @@ func (b *BotAdapter) SetCommands(commands []tgbotapi.BotCommand) error {
 
 	_, err := b.api.Request(cfg)
 	if err != nil {
-		b.logger.Error("ошибка регистрации команд",
+		b.logger.Error("command registration failed",
 			slog.String("error", err.Error()))
 		return pkgerrors.New("SetCommands", err.Error())
 	}
 
-	b.logger.Info("команды зарегистрированы",
+	b.logger.Info("commands registered",
 		slog.Int("count", len(commands)))
 
 	return nil

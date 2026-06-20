@@ -8,6 +8,7 @@ package scrapperv1
 
 import (
 	context "context"
+
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -19,11 +20,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScrapperService_RegisterChat_FullMethodName   = "/scrapper.v1.ScrapperService/RegisterChat"
-	ScrapperService_UnregisterChat_FullMethodName = "/scrapper.v1.ScrapperService/UnregisterChat"
-	ScrapperService_AddLink_FullMethodName        = "/scrapper.v1.ScrapperService/AddLink"
-	ScrapperService_RemoveLink_FullMethodName     = "/scrapper.v1.ScrapperService/RemoveLink"
-	ScrapperService_GetLinks_FullMethodName       = "/scrapper.v1.ScrapperService/GetLinks"
+	ScrapperService_RegisterChat_FullMethodName           = "/scrapper.v1.ScrapperService/RegisterChat"
+	ScrapperService_UnregisterChat_FullMethodName         = "/scrapper.v1.ScrapperService/UnregisterChat"
+	ScrapperService_AddLink_FullMethodName                = "/scrapper.v1.ScrapperService/AddLink"
+	ScrapperService_RemoveLink_FullMethodName             = "/scrapper.v1.ScrapperService/RemoveLink"
+	ScrapperService_GetLinks_FullMethodName               = "/scrapper.v1.ScrapperService/GetLinks"
+	ScrapperService_AddSubscriptionTags_FullMethodName    = "/scrapper.v1.ScrapperService/AddSubscriptionTags"
+	ScrapperService_DeleteSubscriptionTags_FullMethodName = "/scrapper.v1.ScrapperService/DeleteSubscriptionTags"
 )
 
 // ScrapperServiceClient is the client API for ScrapperService service.
@@ -35,6 +38,8 @@ type ScrapperServiceClient interface {
 	AddLink(ctx context.Context, in *AddLinkRequest, opts ...grpc.CallOption) (*LinkResponse, error)
 	RemoveLink(ctx context.Context, in *RemoveLinkRequest, opts ...grpc.CallOption) (*LinkResponse, error)
 	GetLinks(ctx context.Context, in *GetLinksRequest, opts ...grpc.CallOption) (*ListLinksResponse, error)
+	AddSubscriptionTags(ctx context.Context, in *AddSubscriptionTagsRequest, opts ...grpc.CallOption) (*LinkResponse, error)
+	DeleteSubscriptionTags(ctx context.Context, in *DeleteSubscriptionTagsRequest, opts ...grpc.CallOption) (*LinkResponse, error)
 }
 
 type scrapperServiceClient struct {
@@ -95,6 +100,26 @@ func (c *scrapperServiceClient) GetLinks(ctx context.Context, in *GetLinksReques
 	return out, nil
 }
 
+func (c *scrapperServiceClient) AddSubscriptionTags(ctx context.Context, in *AddSubscriptionTagsRequest, opts ...grpc.CallOption) (*LinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LinkResponse)
+	err := c.cc.Invoke(ctx, ScrapperService_AddSubscriptionTags_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scrapperServiceClient) DeleteSubscriptionTags(ctx context.Context, in *DeleteSubscriptionTagsRequest, opts ...grpc.CallOption) (*LinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LinkResponse)
+	err := c.cc.Invoke(ctx, ScrapperService_DeleteSubscriptionTags_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ScrapperServiceServer is the server API for ScrapperService service.
 // All implementations must embed UnimplementedScrapperServiceServer
 // for forward compatibility.
@@ -104,6 +129,8 @@ type ScrapperServiceServer interface {
 	AddLink(context.Context, *AddLinkRequest) (*LinkResponse, error)
 	RemoveLink(context.Context, *RemoveLinkRequest) (*LinkResponse, error)
 	GetLinks(context.Context, *GetLinksRequest) (*ListLinksResponse, error)
+	AddSubscriptionTags(context.Context, *AddSubscriptionTagsRequest) (*LinkResponse, error)
+	DeleteSubscriptionTags(context.Context, *DeleteSubscriptionTagsRequest) (*LinkResponse, error)
 	mustEmbedUnimplementedScrapperServiceServer()
 }
 
@@ -128,6 +155,12 @@ func (UnimplementedScrapperServiceServer) RemoveLink(context.Context, *RemoveLin
 }
 func (UnimplementedScrapperServiceServer) GetLinks(context.Context, *GetLinksRequest) (*ListLinksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLinks not implemented")
+}
+func (UnimplementedScrapperServiceServer) AddSubscriptionTags(context.Context, *AddSubscriptionTagsRequest) (*LinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddSubscriptionTags not implemented")
+}
+func (UnimplementedScrapperServiceServer) DeleteSubscriptionTags(context.Context, *DeleteSubscriptionTagsRequest) (*LinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteSubscriptionTags not implemented")
 }
 func (UnimplementedScrapperServiceServer) mustEmbedUnimplementedScrapperServiceServer() {}
 func (UnimplementedScrapperServiceServer) testEmbeddedByValue()                         {}
@@ -240,6 +273,42 @@ func _ScrapperService_GetLinks_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ScrapperService_AddSubscriptionTags_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddSubscriptionTagsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScrapperServiceServer).AddSubscriptionTags(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScrapperService_AddSubscriptionTags_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScrapperServiceServer).AddSubscriptionTags(ctx, req.(*AddSubscriptionTagsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScrapperService_DeleteSubscriptionTags_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteSubscriptionTagsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScrapperServiceServer).DeleteSubscriptionTags(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScrapperService_DeleteSubscriptionTags_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScrapperServiceServer).DeleteSubscriptionTags(ctx, req.(*DeleteSubscriptionTagsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ScrapperService_ServiceDesc is the grpc.ServiceDesc for ScrapperService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +335,14 @@ var ScrapperService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetLinks",
 			Handler:    _ScrapperService_GetLinks_Handler,
+		},
+		{
+			MethodName: "AddSubscriptionTags",
+			Handler:    _ScrapperService_AddSubscriptionTags_Handler,
+		},
+		{
+			MethodName: "DeleteSubscriptionTags",
+			Handler:    _ScrapperService_DeleteSubscriptionTags_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

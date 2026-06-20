@@ -10,6 +10,8 @@ service ScrapperService {
   rpc AddLink(AddLinkRequest) returns (LinkResponse);
   rpc RemoveLink(RemoveLinkRequest) returns (LinkResponse);
   rpc GetLinks(GetLinksRequest) returns (ListLinksResponse);
+  rpc AddSubscriptionTags(AddSubscriptionTagsRequest) returns (LinkResponse);
+  rpc DeleteSubscriptionTags(DeleteSubscriptionTagsRequest) returns (LinkResponse);
 }
 
 message RegisterChatRequest {
@@ -50,4 +52,18 @@ message LinkResponse {
 message ListLinksResponse {
   repeated LinkResponse links = 1;
   int32 size = 2;
+}
+
+message AddSubscriptionTagsRequest {
+  int64 chat_id = 1;
+  string url = 2;
+  repeated string names = 3;
+  string kind = 4;
+}
+
+message DeleteSubscriptionTagsRequest {
+  int64 chat_id = 1;
+  string url = 2;
+  repeated string names = 3;
+  string kind = 4;
 }

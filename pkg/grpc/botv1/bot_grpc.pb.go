@@ -8,6 +8,7 @@ package botv1
 
 import (
 	context "context"
+
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -19,7 +20,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BotService_SendUpdate_FullMethodName = "/bot.v1.BotService/SendUpdate"
+	BotService_SendUpdate_FullMethodName        = "/bot.v1.BotService/SendUpdate"
+	BotService_SendCheckFailures_FullMethodName = "/bot.v1.BotService/SendCheckFailures"
 )
 
 // BotServiceClient is the client API for BotService service.
@@ -27,6 +29,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BotServiceClient interface {
 	SendUpdate(ctx context.Context, in *SendUpdateRequest, opts ...grpc.CallOption) (*SendUpdateResponse, error)
+	SendCheckFailures(ctx context.Context, in *SendCheckFailuresRequest, opts ...grpc.CallOption) (*SendCheckFailuresResponse, error)
 }
 
 type botServiceClient struct {
@@ -47,11 +50,22 @@ func (c *botServiceClient) SendUpdate(ctx context.Context, in *SendUpdateRequest
 	return out, nil
 }
 
+func (c *botServiceClient) SendCheckFailures(ctx context.Context, in *SendCheckFailuresRequest, opts ...grpc.CallOption) (*SendCheckFailuresResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SendCheckFailuresResponse)
+	err := c.cc.Invoke(ctx, BotService_SendCheckFailures_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BotServiceServer is the server API for BotService service.
 // All implementations must embed UnimplementedBotServiceServer
 // for forward compatibility.
 type BotServiceServer interface {
 	SendUpdate(context.Context, *SendUpdateRequest) (*SendUpdateResponse, error)
+	SendCheckFailures(context.Context, *SendCheckFailuresRequest) (*SendCheckFailuresResponse, error)
 	mustEmbedUnimplementedBotServiceServer()
 }
 
@@ -64,6 +78,9 @@ type UnimplementedBotServiceServer struct{}
 
 func (UnimplementedBotServiceServer) SendUpdate(context.Context, *SendUpdateRequest) (*SendUpdateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendUpdate not implemented")
+}
+func (UnimplementedBotServiceServer) SendCheckFailures(context.Context, *SendCheckFailuresRequest) (*SendCheckFailuresResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendCheckFailures not implemented")
 }
 func (UnimplementedBotServiceServer) mustEmbedUnimplementedBotServiceServer() {}
 func (UnimplementedBotServiceServer) testEmbeddedByValue()                    {}
@@ -104,6 +121,24 @@ func _BotService_SendUpdate_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BotService_SendCheckFailures_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendCheckFailuresRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BotServiceServer).SendCheckFailures(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BotService_SendCheckFailures_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BotServiceServer).SendCheckFailures(ctx, req.(*SendCheckFailuresRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BotService_ServiceDesc is the grpc.ServiceDesc for BotService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +149,10 @@ var BotService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SendUpdate",
 			Handler:    _BotService_SendUpdate_Handler,
+		},
+		{
+			MethodName: "SendCheckFailures",
+			Handler:    _BotService_SendCheckFailures_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

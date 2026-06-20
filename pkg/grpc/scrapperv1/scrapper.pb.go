@@ -7,11 +7,12 @@
 package scrapperv1
 
 import (
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 
 type RegisterChatRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ChatId        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -58,9 +59,9 @@ func (*RegisterChatRequest) Descriptor() ([]byte, []int) {
 	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *RegisterChatRequest) GetChatId() int64 {
+func (x *RegisterChatRequest) GetChatID() int64 {
 	if x != nil {
-		return x.ChatId
+		return x.ChatID
 	}
 	return 0
 }
@@ -103,7 +104,7 @@ func (*RegisterChatResponse) Descriptor() ([]byte, []int) {
 
 type UnregisterChatRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ChatId        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -138,9 +139,9 @@ func (*UnregisterChatRequest) Descriptor() ([]byte, []int) {
 	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *UnregisterChatRequest) GetChatId() int64 {
+func (x *UnregisterChatRequest) GetChatID() int64 {
 	if x != nil {
-		return x.ChatId
+		return x.ChatID
 	}
 	return 0
 }
@@ -183,7 +184,7 @@ func (*UnregisterChatResponse) Descriptor() ([]byte, []int) {
 
 type AddLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ChatId        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
 	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
 	Tags          []string               `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty"`
 	Filters       []string               `protobuf:"bytes,4,rep,name=filters,proto3" json:"filters,omitempty"`
@@ -221,9 +222,9 @@ func (*AddLinkRequest) Descriptor() ([]byte, []int) {
 	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *AddLinkRequest) GetChatId() int64 {
+func (x *AddLinkRequest) GetChatID() int64 {
 	if x != nil {
-		return x.ChatId
+		return x.ChatID
 	}
 	return 0
 }
@@ -251,7 +252,7 @@ func (x *AddLinkRequest) GetFilters() []string {
 
 type RemoveLinkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ChatId        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
 	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -287,9 +288,9 @@ func (*RemoveLinkRequest) Descriptor() ([]byte, []int) {
 	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *RemoveLinkRequest) GetChatId() int64 {
+func (x *RemoveLinkRequest) GetChatID() int64 {
 	if x != nil {
-		return x.ChatId
+		return x.ChatID
 	}
 	return 0
 }
@@ -303,7 +304,7 @@ func (x *RemoveLinkRequest) GetUrl() string {
 
 type GetLinksRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ChatId        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -338,9 +339,9 @@ func (*GetLinksRequest) Descriptor() ([]byte, []int) {
 	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *GetLinksRequest) GetChatId() int64 {
+func (x *GetLinksRequest) GetChatID() int64 {
 	if x != nil {
-		return x.ChatId
+		return x.ChatID
 	}
 	return 0
 }
@@ -465,6 +466,142 @@ func (x *ListLinksResponse) GetSize() int32 {
 	return 0
 }
 
+type AddSubscriptionTagsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	Names         []string               `protobuf:"bytes,3,rep,name=names,proto3" json:"names,omitempty"`
+	Kind          string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddSubscriptionTagsRequest) Reset() {
+	*x = AddSubscriptionTagsRequest{}
+	mi := &file_scrapperv1_scrapper_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddSubscriptionTagsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddSubscriptionTagsRequest) ProtoMessage() {}
+
+func (x *AddSubscriptionTagsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_scrapperv1_scrapper_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddSubscriptionTagsRequest.ProtoReflect.Descriptor instead.
+func (*AddSubscriptionTagsRequest) Descriptor() ([]byte, []int) {
+	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *AddSubscriptionTagsRequest) GetChatID() int64 {
+	if x != nil {
+		return x.ChatID
+	}
+	return 0
+}
+
+func (x *AddSubscriptionTagsRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *AddSubscriptionTagsRequest) GetNames() []string {
+	if x != nil {
+		return x.Names
+	}
+	return nil
+}
+
+func (x *AddSubscriptionTagsRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+type DeleteSubscriptionTagsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChatID        int64                  `protobuf:"varint,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	Names         []string               `protobuf:"bytes,3,rep,name=names,proto3" json:"names,omitempty"`
+	Kind          string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSubscriptionTagsRequest) Reset() {
+	*x = DeleteSubscriptionTagsRequest{}
+	mi := &file_scrapperv1_scrapper_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSubscriptionTagsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSubscriptionTagsRequest) ProtoMessage() {}
+
+func (x *DeleteSubscriptionTagsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_scrapperv1_scrapper_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSubscriptionTagsRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSubscriptionTagsRequest) Descriptor() ([]byte, []int) {
+	return file_scrapperv1_scrapper_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteSubscriptionTagsRequest) GetChatID() int64 {
+	if x != nil {
+		return x.ChatID
+	}
+	return 0
+}
+
+func (x *DeleteSubscriptionTagsRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *DeleteSubscriptionTagsRequest) GetNames() []string {
+	if x != nil {
+		return x.Names
+	}
+	return nil
+}
+
+func (x *DeleteSubscriptionTagsRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
 var File_scrapperv1_scrapper_proto protoreflect.FileDescriptor
 
 const file_scrapperv1_scrapper_proto_rawDesc = "" +
@@ -493,14 +630,26 @@ const file_scrapperv1_scrapper_proto_rawDesc = "" +
 	"\afilters\x18\x04 \x03(\tR\afilters\"X\n" +
 	"\x11ListLinksResponse\x12/\n" +
 	"\x05links\x18\x01 \x03(\v2\x19.scrapper.v1.LinkResponseR\x05links\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\x05R\x04size2\x97\x03\n" +
+	"\x04size\x18\x02 \x01(\x05R\x04size\"q\n" +
+	"\x1aAddSubscriptionTagsRequest\x12\x17\n" +
+	"\achat_id\x18\x01 \x01(\x03R\x06chatId\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
+	"\x05names\x18\x03 \x03(\tR\x05names\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\"t\n" +
+	"\x1dDeleteSubscriptionTagsRequest\x12\x17\n" +
+	"\achat_id\x18\x01 \x01(\x03R\x06chatId\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
+	"\x05names\x18\x03 \x03(\tR\x05names\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind2\xd3\x04\n" +
 	"\x0fScrapperService\x12S\n" +
 	"\fRegisterChat\x12 .scrapper.v1.RegisterChatRequest\x1a!.scrapper.v1.RegisterChatResponse\x12Y\n" +
 	"\x0eUnregisterChat\x12\".scrapper.v1.UnregisterChatRequest\x1a#.scrapper.v1.UnregisterChatResponse\x12A\n" +
 	"\aAddLink\x12\x1b.scrapper.v1.AddLinkRequest\x1a\x19.scrapper.v1.LinkResponse\x12G\n" +
 	"\n" +
 	"RemoveLink\x12\x1e.scrapper.v1.RemoveLinkRequest\x1a\x19.scrapper.v1.LinkResponse\x12H\n" +
-	"\bGetLinks\x12\x1c.scrapper.v1.GetLinksRequest\x1a\x1e.scrapper.v1.ListLinksResponseB^Z\\gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/grpc/scrapperv1b\x06proto3"
+	"\bGetLinks\x12\x1c.scrapper.v1.GetLinksRequest\x1a\x1e.scrapper.v1.ListLinksResponse\x12Y\n" +
+	"\x13AddSubscriptionTags\x12'.scrapper.v1.AddSubscriptionTagsRequest\x1a\x19.scrapper.v1.LinkResponse\x12_\n" +
+	"\x16DeleteSubscriptionTags\x12*.scrapper.v1.DeleteSubscriptionTagsRequest\x1a\x19.scrapper.v1.LinkResponseB^Z\\gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/grpc/scrapperv1b\x06proto3"
 
 var (
 	file_scrapperv1_scrapper_proto_rawDescOnce sync.Once
@@ -514,35 +663,41 @@ func file_scrapperv1_scrapper_proto_rawDescGZIP() []byte {
 	return file_scrapperv1_scrapper_proto_rawDescData
 }
 
-var file_scrapperv1_scrapper_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_scrapperv1_scrapper_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_scrapperv1_scrapper_proto_goTypes = []any{
-	(*RegisterChatRequest)(nil),    // 0: scrapper.v1.RegisterChatRequest
-	(*RegisterChatResponse)(nil),   // 1: scrapper.v1.RegisterChatResponse
-	(*UnregisterChatRequest)(nil),  // 2: scrapper.v1.UnregisterChatRequest
-	(*UnregisterChatResponse)(nil), // 3: scrapper.v1.UnregisterChatResponse
-	(*AddLinkRequest)(nil),         // 4: scrapper.v1.AddLinkRequest
-	(*RemoveLinkRequest)(nil),      // 5: scrapper.v1.RemoveLinkRequest
-	(*GetLinksRequest)(nil),        // 6: scrapper.v1.GetLinksRequest
-	(*LinkResponse)(nil),           // 7: scrapper.v1.LinkResponse
-	(*ListLinksResponse)(nil),      // 8: scrapper.v1.ListLinksResponse
+	(*RegisterChatRequest)(nil),           // 0: scrapper.v1.RegisterChatRequest
+	(*RegisterChatResponse)(nil),          // 1: scrapper.v1.RegisterChatResponse
+	(*UnregisterChatRequest)(nil),         // 2: scrapper.v1.UnregisterChatRequest
+	(*UnregisterChatResponse)(nil),        // 3: scrapper.v1.UnregisterChatResponse
+	(*AddLinkRequest)(nil),                // 4: scrapper.v1.AddLinkRequest
+	(*RemoveLinkRequest)(nil),             // 5: scrapper.v1.RemoveLinkRequest
+	(*GetLinksRequest)(nil),               // 6: scrapper.v1.GetLinksRequest
+	(*LinkResponse)(nil),                  // 7: scrapper.v1.LinkResponse
+	(*ListLinksResponse)(nil),             // 8: scrapper.v1.ListLinksResponse
+	(*AddSubscriptionTagsRequest)(nil),    // 9: scrapper.v1.AddSubscriptionTagsRequest
+	(*DeleteSubscriptionTagsRequest)(nil), // 10: scrapper.v1.DeleteSubscriptionTagsRequest
 }
 var file_scrapperv1_scrapper_proto_depIdxs = []int32{
-	7, // 0: scrapper.v1.ListLinksResponse.links:type_name -> scrapper.v1.LinkResponse
-	0, // 1: scrapper.v1.ScrapperService.RegisterChat:input_type -> scrapper.v1.RegisterChatRequest
-	2, // 2: scrapper.v1.ScrapperService.UnregisterChat:input_type -> scrapper.v1.UnregisterChatRequest
-	4, // 3: scrapper.v1.ScrapperService.AddLink:input_type -> scrapper.v1.AddLinkRequest
-	5, // 4: scrapper.v1.ScrapperService.RemoveLink:input_type -> scrapper.v1.RemoveLinkRequest
-	6, // 5: scrapper.v1.ScrapperService.GetLinks:input_type -> scrapper.v1.GetLinksRequest
-	1, // 6: scrapper.v1.ScrapperService.RegisterChat:output_type -> scrapper.v1.RegisterChatResponse
-	3, // 7: scrapper.v1.ScrapperService.UnregisterChat:output_type -> scrapper.v1.UnregisterChatResponse
-	7, // 8: scrapper.v1.ScrapperService.AddLink:output_type -> scrapper.v1.LinkResponse
-	7, // 9: scrapper.v1.ScrapperService.RemoveLink:output_type -> scrapper.v1.LinkResponse
-	8, // 10: scrapper.v1.ScrapperService.GetLinks:output_type -> scrapper.v1.ListLinksResponse
-	6, // [6:11] is the sub-list for method output_type
-	1, // [1:6] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	7,  // 0: scrapper.v1.ListLinksResponse.links:type_name -> scrapper.v1.LinkResponse
+	0,  // 1: scrapper.v1.ScrapperService.RegisterChat:input_type -> scrapper.v1.RegisterChatRequest
+	2,  // 2: scrapper.v1.ScrapperService.UnregisterChat:input_type -> scrapper.v1.UnregisterChatRequest
+	4,  // 3: scrapper.v1.ScrapperService.AddLink:input_type -> scrapper.v1.AddLinkRequest
+	5,  // 4: scrapper.v1.ScrapperService.RemoveLink:input_type -> scrapper.v1.RemoveLinkRequest
+	6,  // 5: scrapper.v1.ScrapperService.GetLinks:input_type -> scrapper.v1.GetLinksRequest
+	9,  // 6: scrapper.v1.ScrapperService.AddSubscriptionTags:input_type -> scrapper.v1.AddSubscriptionTagsRequest
+	10, // 7: scrapper.v1.ScrapperService.DeleteSubscriptionTags:input_type -> scrapper.v1.DeleteSubscriptionTagsRequest
+	1,  // 8: scrapper.v1.ScrapperService.RegisterChat:output_type -> scrapper.v1.RegisterChatResponse
+	3,  // 9: scrapper.v1.ScrapperService.UnregisterChat:output_type -> scrapper.v1.UnregisterChatResponse
+	7,  // 10: scrapper.v1.ScrapperService.AddLink:output_type -> scrapper.v1.LinkResponse
+	7,  // 11: scrapper.v1.ScrapperService.RemoveLink:output_type -> scrapper.v1.LinkResponse
+	8,  // 12: scrapper.v1.ScrapperService.GetLinks:output_type -> scrapper.v1.ListLinksResponse
+	7,  // 13: scrapper.v1.ScrapperService.AddSubscriptionTags:output_type -> scrapper.v1.LinkResponse
+	7,  // 14: scrapper.v1.ScrapperService.DeleteSubscriptionTags:output_type -> scrapper.v1.LinkResponse
+	8,  // [8:15] is the sub-list for method output_type
+	1,  // [1:8] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_scrapperv1_scrapper_proto_init() }
@@ -556,7 +711,7 @@ func file_scrapperv1_scrapper_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_scrapperv1_scrapper_proto_rawDesc), len(file_scrapperv1_scrapper_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

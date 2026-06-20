@@ -1,0 +1,48 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - prometheus:9090
+        labels:
+          application: prometheus
+          app_type: infra
+
+  - job_name: bot
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - bot:8011
+        labels:
+          application: bot
+          app_type: bot
+
+  - job_name: scrapper
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - scrapper:8012
+        labels:
+          application: scrapper
+          app_type: scrapper
+
+  - job_name: ai-agent
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - ai-agent:8013
+        labels:
+          application: ai-agent
+          app_type: agent
+
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets:
+          - pushgateway:9091
+        labels:
+          application: pushgateway
+          app_type: infra

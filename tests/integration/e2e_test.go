@@ -1,35 +1,73 @@
-//go:build integration
-
 package integration_test
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/docker/docker/api/types/container"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
-	"io"
-	"net/http"
-	"testing"
-	"time"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/botapi"
 	scrappertypes "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/scrapperapi"
 )
-
 
 type env struct {
 	scrapperURL string
 	botURL      string
 }
 
+func hostGatewayExtraHost(hc *container.HostConfig) {
+	if hc.ExtraHosts == nil {
+		hc.ExtraHosts = []string{}
+	}
+	hc.ExtraHosts = append(hc.ExtraHosts, "host.docker.internal:host-gateway")
+}
+
 func setupEnv(t *testing.T) *env {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	t.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
+
+	pgC, err := postgres.Run(ctx, "postgres:16-alpine",
+		postgres.WithDatabase("testdb"),
+		postgres.WithUsername("testuser"),
+		postgres.WithPassword("testpass"),
+		testcontainers.WithWaitStrategy(
+			wait.ForLog("database system is ready to accept connections").WithOccurrence(2),
+		),
+	)
+	require.NoError(t, err)
+	t.Cleanup(func() { pgC.Terminate(ctx) })
+
+	valkeyReq := testcontainers.ContainerRequest{
+		Image:        "valkey/valkey:8.1",
+		ExposedPorts: []string{"6379/tcp"},
+		WaitingFor:   wait.ForListeningPort("6379/tcp").WithStartupTimeout(90 * time.Second),
+	}
+	valkeyC, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
+		ContainerRequest: valkeyReq,
+		Started:          true,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { valkeyC.Terminate(ctx) })
+
+	pgPort, err := pgC.MappedPort(ctx, "5432")
+	require.NoError(t, err)
+	dbDSN := fmt.Sprintf("postgres://testuser:testpass@host.docker.internal:%s/testdb?sslmode=disable", pgPort.Port())
+
+	valkeyPort, err := valkeyC.MappedPort(ctx, "6379")
+	require.NoError(t, err)
+	valkeyAddr := fmt.Sprintf("host.docker.internal:%s", valkeyPort.Port())
 
 	botReq := testcontainers.ContainerRequest{
 		FromDockerfile: testcontainers.FromDockerfile{
@@ -42,14 +80,15 @@ func setupEnv(t *testing.T) *env {
 			"BOT_MODE":      "stub",
 			"BOT_HTTP_PORT": "8080",
 		},
-		WaitingFor: wait.ForLog("bot stub HTTP-сервер запущен").WithStartupTimeout(90 * time.Second),
+		WaitingFor:         wait.ForLog("bot stub HTTP server started").WithStartupTimeout(90 * time.Second),
+		HostConfigModifier: hostGatewayExtraHost,
 	}
 	botC, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: botReq,
 		Started:          true,
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = botC.Terminate(ctx) })
+	t.Cleanup(func() { botC.Terminate(ctx) })
 
 	botPort, err := botC.MappedPort(ctx, "8080")
 	require.NoError(t, err)
@@ -68,15 +107,19 @@ func setupEnv(t *testing.T) *env {
 			"SCRAPPER_PORT":      "8081",
 			"BOT_URL":            botURLForScrapper,
 			"SCHEDULER_INTERVAL": "24h",
+			"EVENT_TRANSPORT":    "http",
+			"DB_DSN":             dbDSN,
+			"REDIS_ADDR":         valkeyAddr,
 		},
-		WaitingFor: wait.ForLog("scrapper HTTP-сервер запущен").WithStartupTimeout(90 * time.Second),
+		WaitingFor:         wait.ForLog("scrapper HTTP-сервер запущен").WithStartupTimeout(90 * time.Second),
+		HostConfigModifier: hostGatewayExtraHost,
 	}
 	scrapperC, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: scrapperReq,
 		Started:          true,
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = scrapperC.Terminate(ctx) })
+	t.Cleanup(func() { scrapperC.Terminate(ctx) })
 
 	scrapperPort, err := scrapperC.MappedPort(ctx, "8081")
 	require.NoError(t, err)
@@ -120,7 +163,7 @@ func doJSON(t *testing.T, method, url string, chatID int64, body any) *http.Resp
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	if chatID > 0 {
-		req.Header.Set("Tg-Chat-Id", fmt.Sprintf("%d", chatID))
+		req.Header.Set("Tg-Chat-Id", strconv.FormatInt(chatID, 10))
 	}
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
@@ -177,7 +220,7 @@ func TestLinksLifecycle(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
 	t.Run("get links empty → 200 + size=0", func(t *testing.T) {
-		resp := doJSON(t, http.MethodGet, e.scrapperURL+"/links", chatID, nil)
+		resp = doJSON(t, http.MethodGet, e.scrapperURL+"/links", chatID, nil)
 		body := readBody(t, resp)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
 
@@ -188,7 +231,7 @@ func TestLinksLifecycle(t *testing.T) {
 	})
 
 	t.Run("add link → 200", func(t *testing.T) {
-		resp := doJSON(t, http.MethodPost, e.scrapperURL+"/links", chatID,
+		resp = doJSON(t, http.MethodPost, e.scrapperURL+"/links", chatID,
 			scrappertypes.AddLinkRequest{
 				URL:  "https://github.com/golang/go",
 				Tags: []string{"go", "lang"},
@@ -203,14 +246,14 @@ func TestLinksLifecycle(t *testing.T) {
 	})
 
 	t.Run("add duplicate link → 409", func(t *testing.T) {
-		resp := doJSON(t, http.MethodPost, e.scrapperURL+"/links", chatID,
+		resp = doJSON(t, http.MethodPost, e.scrapperURL+"/links", chatID,
 			scrappertypes.AddLinkRequest{URL: "https://github.com/golang/go"})
 		defer resp.Body.Close()
 		assert.Equal(t, http.StatusConflict, resp.StatusCode)
 	})
 
 	t.Run("get links → size=1", func(t *testing.T) {
-		resp := doJSON(t, http.MethodGet, e.scrapperURL+"/links", chatID, nil)
+		resp = doJSON(t, http.MethodGet, e.scrapperURL+"/links", chatID, nil)
 		body := readBody(t, resp)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
 
@@ -221,7 +264,7 @@ func TestLinksLifecycle(t *testing.T) {
 	})
 
 	t.Run("remove link → 200", func(t *testing.T) {
-		resp := doJSON(t, http.MethodDelete, e.scrapperURL+"/links", chatID,
+		resp = doJSON(t, http.MethodDelete, e.scrapperURL+"/links", chatID,
 			scrappertypes.RemoveLinkRequest{URL: "https://github.com/golang/go"})
 		body := readBody(t, resp)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
@@ -232,14 +275,14 @@ func TestLinksLifecycle(t *testing.T) {
 	})
 
 	t.Run("remove non-existent link → 404", func(t *testing.T) {
-		resp := doJSON(t, http.MethodDelete, e.scrapperURL+"/links", chatID,
+		resp = doJSON(t, http.MethodDelete, e.scrapperURL+"/links", chatID,
 			scrappertypes.RemoveLinkRequest{URL: "https://github.com/no-such/repo"})
 		defer resp.Body.Close()
 		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
 	t.Run("get links after remove → size=0", func(t *testing.T) {
-		resp := doJSON(t, http.MethodGet, e.scrapperURL+"/links", chatID, nil)
+		resp = doJSON(t, http.MethodGet, e.scrapperURL+"/links", chatID, nil)
 		body := readBody(t, resp)
 
 		var list scrappertypes.ListLinksResponse
@@ -293,10 +336,10 @@ func TestBotUpdates(t *testing.T) {
 		id := int64(42)
 		desc := "new commit"
 		update := botapi.LinkUpdate{
-			ID:          &id,
+			ID:          id,
 			URL:         "https://github.com/golang/go",
 			Description: &desc,
-			TgChatIds:   []int64{100, 200},
+			TgChatIDs:   []int64{100, 200},
 		}
 		resp := doJSON(t, http.MethodPost, e.botURL+"/updates", 0, update)
 		body := readBody(t, resp)
@@ -316,7 +359,7 @@ func TestBotUpdates(t *testing.T) {
 	})
 
 	t.Run("missing URL → 400", func(t *testing.T) {
-		update := botapi.LinkUpdate{TgChatIds: []int64{1}}
+		update := botapi.LinkUpdate{TgChatIDs: []int64{1}}
 		resp := doJSON(t, http.MethodPost, e.botURL+"/updates", 0, update)
 		defer resp.Body.Close()
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
@@ -348,10 +391,10 @@ func TestScrapperToBotNotification(t *testing.T) {
 	id := int64(1)
 	desc := "new release"
 	update := botapi.LinkUpdate{
-		ID:          &id,
+		ID:          id,
 		URL:         "https://github.com/testcontainers/testcontainers-go",
 		Description: &desc,
-		TgChatIds:   []int64{chatID},
+		TgChatIDs:   []int64{chatID},
 	}
 	resp = doJSON(t, http.MethodPost, e.botURL+"/updates", 0, update)
 	body := readBody(t, resp)

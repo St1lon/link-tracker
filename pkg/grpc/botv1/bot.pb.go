@@ -7,11 +7,12 @@
 package botv1
 
 import (
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -26,7 +27,7 @@ type SendUpdateRequest struct {
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	TgChatIds     []int64                `protobuf:"varint,4,rep,packed,name=tg_chat_ids,json=tgChatIds,proto3" json:"tg_chat_ids,omitempty"`
+	TgChatIDs     []int64                `protobuf:"varint,4,rep,packed,name=tg_chat_ids,json=tgChatIDs,proto3" json:"tg_chat_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -82,9 +83,9 @@ func (x *SendUpdateRequest) GetDescription() string {
 	return ""
 }
 
-func (x *SendUpdateRequest) GetTgChatIds() []int64 {
+func (x *SendUpdateRequest) GetTgChatIDs() []int64 {
 	if x != nil {
-		return x.TgChatIds
+		return x.TgChatIDs
 	}
 	return nil
 }
@@ -125,6 +126,146 @@ func (*SendUpdateResponse) Descriptor() ([]byte, []int) {
 	return file_botv1_bot_proto_rawDescGZIP(), []int{1}
 }
 
+type LinkCheckFailure struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkCheckFailure) Reset() {
+	*x = LinkCheckFailure{}
+	mi := &file_botv1_bot_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkCheckFailure) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkCheckFailure) ProtoMessage() {}
+
+func (x *LinkCheckFailure) ProtoReflect() protoreflect.Message {
+	mi := &file_botv1_bot_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkCheckFailure.ProtoReflect.Descriptor instead.
+func (*LinkCheckFailure) Descriptor() ([]byte, []int) {
+	return file_botv1_bot_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *LinkCheckFailure) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *LinkCheckFailure) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type SendCheckFailuresRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TgChatID      int64                  `protobuf:"varint,1,opt,name=tg_chat_id,json=tgChatID,proto3" json:"tg_chat_id,omitempty"`
+	Failures      []*LinkCheckFailure    `protobuf:"bytes,2,rep,name=failures,proto3" json:"failures,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendCheckFailuresRequest) Reset() {
+	*x = SendCheckFailuresRequest{}
+	mi := &file_botv1_bot_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendCheckFailuresRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendCheckFailuresRequest) ProtoMessage() {}
+
+func (x *SendCheckFailuresRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_botv1_bot_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendCheckFailuresRequest.ProtoReflect.Descriptor instead.
+func (*SendCheckFailuresRequest) Descriptor() ([]byte, []int) {
+	return file_botv1_bot_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SendCheckFailuresRequest) GetTgChatID() int64 {
+	if x != nil {
+		return x.TgChatID
+	}
+	return 0
+}
+
+func (x *SendCheckFailuresRequest) GetFailures() []*LinkCheckFailure {
+	if x != nil {
+		return x.Failures
+	}
+	return nil
+}
+
+type SendCheckFailuresResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendCheckFailuresResponse) Reset() {
+	*x = SendCheckFailuresResponse{}
+	mi := &file_botv1_bot_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendCheckFailuresResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendCheckFailuresResponse) ProtoMessage() {}
+
+func (x *SendCheckFailuresResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_botv1_bot_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendCheckFailuresResponse.ProtoReflect.Descriptor instead.
+func (*SendCheckFailuresResponse) Descriptor() ([]byte, []int) {
+	return file_botv1_bot_proto_rawDescGZIP(), []int{4}
+}
+
 var File_botv1_bot_proto protoreflect.FileDescriptor
 
 const file_botv1_bot_proto_rawDesc = "" +
@@ -134,12 +275,21 @@ const file_botv1_bot_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1e\n" +
-	"\vtg_chat_ids\x18\x04 \x03(\x03R\ttgChatIds\"\x14\n" +
-	"\x12SendUpdateResponse2Q\n" +
+	"\vtg_chat_ids\x18\x04 \x03(\x03R\ttgChatIDs\"\x14\n" +
+	"\x12SendUpdateResponse\"<\n" +
+	"\x10LinkCheckFailure\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"n\n" +
+	"\x18SendCheckFailuresRequest\x12\x1c\n" +
+	"\n" +
+	"tg_chat_id\x18\x01 \x01(\x03R\btgChatID\x124\n" +
+	"\bfailures\x18\x02 \x03(\v2\x18.bot.v1.LinkCheckFailureR\bfailures\"\x1b\n" +
+	"\x19SendCheckFailuresResponse2\xab\x01\n" +
 	"\n" +
 	"BotService\x12C\n" +
 	"\n" +
-	"SendUpdate\x12\x19.bot.v1.SendUpdateRequest\x1a\x1a.bot.v1.SendUpdateResponseBYZWgitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/grpc/botv1b\x06proto3"
+	"SendUpdate\x12\x19.bot.v1.SendUpdateRequest\x1a\x1a.bot.v1.SendUpdateResponse\x12X\n" +
+	"\x11SendCheckFailures\x12 .bot.v1.SendCheckFailuresRequest\x1a!.bot.v1.SendCheckFailuresResponseBYZWgitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/pkg/grpc/botv1b\x06proto3"
 
 var (
 	file_botv1_bot_proto_rawDescOnce sync.Once
@@ -153,19 +303,25 @@ func file_botv1_bot_proto_rawDescGZIP() []byte {
 	return file_botv1_bot_proto_rawDescData
 }
 
-var file_botv1_bot_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_botv1_bot_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_botv1_bot_proto_goTypes = []any{
-	(*SendUpdateRequest)(nil),  // 0: bot.v1.SendUpdateRequest
-	(*SendUpdateResponse)(nil), // 1: bot.v1.SendUpdateResponse
+	(*SendUpdateRequest)(nil),         // 0: bot.v1.SendUpdateRequest
+	(*SendUpdateResponse)(nil),        // 1: bot.v1.SendUpdateResponse
+	(*LinkCheckFailure)(nil),          // 2: bot.v1.LinkCheckFailure
+	(*SendCheckFailuresRequest)(nil),  // 3: bot.v1.SendCheckFailuresRequest
+	(*SendCheckFailuresResponse)(nil), // 4: bot.v1.SendCheckFailuresResponse
 }
 var file_botv1_bot_proto_depIdxs = []int32{
-	0, // 0: bot.v1.BotService.SendUpdate:input_type -> bot.v1.SendUpdateRequest
-	1, // 1: bot.v1.BotService.SendUpdate:output_type -> bot.v1.SendUpdateResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: bot.v1.SendCheckFailuresRequest.failures:type_name -> bot.v1.LinkCheckFailure
+	0, // 1: bot.v1.BotService.SendUpdate:input_type -> bot.v1.SendUpdateRequest
+	3, // 2: bot.v1.BotService.SendCheckFailures:input_type -> bot.v1.SendCheckFailuresRequest
+	1, // 3: bot.v1.BotService.SendUpdate:output_type -> bot.v1.SendUpdateResponse
+	4, // 4: bot.v1.BotService.SendCheckFailures:output_type -> bot.v1.SendCheckFailuresResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_botv1_bot_proto_init() }
@@ -179,7 +335,7 @@ func file_botv1_bot_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_botv1_bot_proto_rawDesc), len(file_botv1_bot_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

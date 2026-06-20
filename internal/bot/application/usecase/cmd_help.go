@@ -1,12 +1,18 @@
 package usecase
 
-import "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/domain"
+import (
+	"fmt"
+	"strings"
+
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/domain"
+)
 
 func (uc *BotUseCase) handleHelp() string {
 	commands := domain.GetAllCommands()
-	text := "Доступные команды:\n"
+	var sb strings.Builder
+	sb.WriteString("Доступные команды:\n")
 	for _, cmd := range commands {
-		text += cmd.String() + " — " + cmd.Description() + "\n"
+		fmt.Fprintf(&sb, "%s — %s\n", cmd.String(), cmd.Description())
 	}
-	return text
+	return sb.String()
 }

@@ -3,6 +3,8 @@
 package mocks
 
 import (
+	"context"
+
 	mock "github.com/stretchr/testify/mock"
 	port "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/link-tracker/internal/bot/application/port"
 )
@@ -21,8 +23,8 @@ func (_m *ScrapperService) EXPECT() *ScrapperService_Expecter {
 }
 
 // AddLink provides a mock function with given fields: chatID, url, tags
-func (_m *ScrapperService) AddLink(chatID int64, url string, tags []string) (*port.LinkResponse, error) {
-	ret := _m.Called(chatID, url, tags)
+func (_m *ScrapperService) AddLink(ctx context.Context, chatID int64, url string, tags []string) (*port.LinkResponse, error) {
+	ret := _m.Called(ctx, chatID, url, tags)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddLink")
@@ -30,19 +32,19 @@ func (_m *ScrapperService) AddLink(chatID int64, url string, tags []string) (*po
 
 	var r0 *port.LinkResponse
 	var r1 error
-	if rf, ok := ret.Get(0).(func(int64, string, []string) (*port.LinkResponse, error)); ok {
-		return rf(chatID, url, tags)
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string, []string) (*port.LinkResponse, error)); ok {
+		return rf(ctx, chatID, url, tags)
 	}
-	if rf, ok := ret.Get(0).(func(int64, string, []string) *port.LinkResponse); ok {
-		r0 = rf(chatID, url, tags)
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string, []string) *port.LinkResponse); ok {
+		r0 = rf(ctx, chatID, url, tags)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*port.LinkResponse)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(int64, string, []string) error); ok {
-		r1 = rf(chatID, url, tags)
+	if rf, ok := ret.Get(1).(func(context.Context, int64, string, []string) error); ok {
+		r1 = rf(ctx, chatID, url, tags)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -59,13 +61,13 @@ type ScrapperService_AddLink_Call struct {
 //   - chatID int64
 //   - url string
 //   - tags []string
-func (_e *ScrapperService_Expecter) AddLink(chatID interface{}, url interface{}, tags interface{}) *ScrapperService_AddLink_Call {
-	return &ScrapperService_AddLink_Call{Call: _e.mock.On("AddLink", chatID, url, tags)}
+func (_e *ScrapperService_Expecter) AddLink(ctx interface{}, chatID interface{}, url interface{}, tags interface{}) *ScrapperService_AddLink_Call {
+	return &ScrapperService_AddLink_Call{Call: _e.mock.On("AddLink", ctx, chatID, url, tags)}
 }
 
-func (_c *ScrapperService_AddLink_Call) Run(run func(chatID int64, url string, tags []string)) *ScrapperService_AddLink_Call {
+func (_c *ScrapperService_AddLink_Call) Run(run func(ctx context.Context, chatID int64, url string, tags []string)) *ScrapperService_AddLink_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(int64), args[1].(string), args[2].([]string))
+		run(args[0].(context.Context), args[1].(int64), args[2].(string), args[3].([]string))
 	})
 	return _c
 }
@@ -75,14 +77,132 @@ func (_c *ScrapperService_AddLink_Call) Return(_a0 *port.LinkResponse, _a1 error
 	return _c
 }
 
-func (_c *ScrapperService_AddLink_Call) RunAndReturn(run func(int64, string, []string) (*port.LinkResponse, error)) *ScrapperService_AddLink_Call {
+func (_c *ScrapperService_AddLink_Call) RunAndReturn(run func(context.Context, int64, string, []string) (*port.LinkResponse, error)) *ScrapperService_AddLink_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// AddTags provides a mock function with given fields: chatID, url, tags, kind
+func (_m *ScrapperService) AddTags(ctx context.Context, chatID int64, url string, tags []string, kind string) (*port.LinkResponse, error) {
+	ret := _m.Called(ctx, chatID, url, tags, kind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AddTags")
+	}
+
+	var r0 *port.LinkResponse
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string, []string, string) (*port.LinkResponse, error)); ok {
+		return rf(ctx, chatID, url, tags, kind)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string, []string, string) *port.LinkResponse); ok {
+		r0 = rf(ctx, chatID, url, tags, kind)
+	} else if ret.Get(0) != nil {
+		r0 = ret.Get(0).(*port.LinkResponse)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, int64, string, []string, string) error); ok {
+		r1 = rf(ctx, chatID, url, tags, kind)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// ScrapperService_AddTags_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddTags'
+type ScrapperService_AddTags_Call struct {
+	*mock.Call
+}
+
+// AddTags is a helper method to define mock.On call
+//   - chatID int64
+//   - url string
+//   - tags []string
+//   - kind string
+func (_e *ScrapperService_Expecter) AddTags(ctx interface{}, chatID interface{}, url interface{}, tags interface{}, kind interface{}) *ScrapperService_AddTags_Call {
+	return &ScrapperService_AddTags_Call{Call: _e.mock.On("AddTags", ctx, chatID, url, tags, kind)}
+}
+
+func (_c *ScrapperService_AddTags_Call) Run(run func(ctx context.Context, chatID int64, url string, tags []string, kind string)) *ScrapperService_AddTags_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(int64), args[2].(string), args[3].([]string), args[4].(string))
+	})
+	return _c
+}
+
+func (_c *ScrapperService_AddTags_Call) Return(_a0 *port.LinkResponse, _a1 error) *ScrapperService_AddTags_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *ScrapperService_AddTags_Call) RunAndReturn(run func(context.Context, int64, string, []string, string) (*port.LinkResponse, error)) *ScrapperService_AddTags_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RemoveTags provides a mock function with given fields: chatID, url, tags, kind
+func (_m *ScrapperService) RemoveTags(ctx context.Context, chatID int64, url string, tags []string, kind string) (*port.LinkResponse, error) {
+	ret := _m.Called(ctx, chatID, url, tags, kind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RemoveTags")
+	}
+
+	var r0 *port.LinkResponse
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string, []string, string) (*port.LinkResponse, error)); ok {
+		return rf(ctx, chatID, url, tags, kind)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string, []string, string) *port.LinkResponse); ok {
+		r0 = rf(ctx, chatID, url, tags, kind)
+	} else if ret.Get(0) != nil {
+		r0 = ret.Get(0).(*port.LinkResponse)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, int64, string, []string, string) error); ok {
+		r1 = rf(ctx, chatID, url, tags, kind)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// ScrapperService_RemoveTags_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveTags'
+type ScrapperService_RemoveTags_Call struct {
+	*mock.Call
+}
+
+// RemoveTags is a helper method to define mock.On call
+//   - chatID int64
+//   - url string
+//   - tags []string
+//   - kind string
+func (_e *ScrapperService_Expecter) RemoveTags(ctx interface{}, chatID interface{}, url interface{}, tags interface{}, kind interface{}) *ScrapperService_RemoveTags_Call {
+	return &ScrapperService_RemoveTags_Call{Call: _e.mock.On("RemoveTags", ctx, chatID, url, tags, kind)}
+}
+
+func (_c *ScrapperService_RemoveTags_Call) Run(run func(ctx context.Context, chatID int64, url string, tags []string, kind string)) *ScrapperService_RemoveTags_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(int64), args[2].(string), args[3].([]string), args[4].(string))
+	})
+	return _c
+}
+
+func (_c *ScrapperService_RemoveTags_Call) Return(_a0 *port.LinkResponse, _a1 error) *ScrapperService_RemoveTags_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *ScrapperService_RemoveTags_Call) RunAndReturn(run func(context.Context, int64, string, []string, string) (*port.LinkResponse, error)) *ScrapperService_RemoveTags_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetLinks provides a mock function with given fields: chatID
-func (_m *ScrapperService) GetLinks(chatID int64) ([]port.LinkResponse, error) {
-	ret := _m.Called(chatID)
+func (_m *ScrapperService) GetLinks(ctx context.Context, chatID int64) ([]port.LinkResponse, error) {
+	ret := _m.Called(ctx, chatID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetLinks")
@@ -90,19 +210,19 @@ func (_m *ScrapperService) GetLinks(chatID int64) ([]port.LinkResponse, error) {
 
 	var r0 []port.LinkResponse
 	var r1 error
-	if rf, ok := ret.Get(0).(func(int64) ([]port.LinkResponse, error)); ok {
-		return rf(chatID)
+	if rf, ok := ret.Get(0).(func(context.Context, int64) ([]port.LinkResponse, error)); ok {
+		return rf(ctx, chatID)
 	}
-	if rf, ok := ret.Get(0).(func(int64) []port.LinkResponse); ok {
-		r0 = rf(chatID)
+	if rf, ok := ret.Get(0).(func(context.Context, int64) []port.LinkResponse); ok {
+		r0 = rf(ctx, chatID)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]port.LinkResponse)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(int64) error); ok {
-		r1 = rf(chatID)
+	if rf, ok := ret.Get(1).(func(context.Context, int64) error); ok {
+		r1 = rf(ctx, chatID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -117,13 +237,13 @@ type ScrapperService_GetLinks_Call struct {
 
 // GetLinks is a helper method to define mock.On call
 //   - chatID int64
-func (_e *ScrapperService_Expecter) GetLinks(chatID interface{}) *ScrapperService_GetLinks_Call {
-	return &ScrapperService_GetLinks_Call{Call: _e.mock.On("GetLinks", chatID)}
+func (_e *ScrapperService_Expecter) GetLinks(ctx interface{}, chatID interface{}) *ScrapperService_GetLinks_Call {
+	return &ScrapperService_GetLinks_Call{Call: _e.mock.On("GetLinks", ctx, chatID)}
 }
 
-func (_c *ScrapperService_GetLinks_Call) Run(run func(chatID int64)) *ScrapperService_GetLinks_Call {
+func (_c *ScrapperService_GetLinks_Call) Run(run func(ctx context.Context, chatID int64)) *ScrapperService_GetLinks_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(int64))
+		run(args[0].(context.Context), args[1].(int64))
 	})
 	return _c
 }
@@ -133,22 +253,22 @@ func (_c *ScrapperService_GetLinks_Call) Return(_a0 []port.LinkResponse, _a1 err
 	return _c
 }
 
-func (_c *ScrapperService_GetLinks_Call) RunAndReturn(run func(int64) ([]port.LinkResponse, error)) *ScrapperService_GetLinks_Call {
+func (_c *ScrapperService_GetLinks_Call) RunAndReturn(run func(context.Context, int64) ([]port.LinkResponse, error)) *ScrapperService_GetLinks_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RegisterChat provides a mock function with given fields: chatID
-func (_m *ScrapperService) RegisterChat(chatID int64) error {
-	ret := _m.Called(chatID)
+func (_m *ScrapperService) RegisterChat(ctx context.Context, chatID int64) error {
+	ret := _m.Called(ctx, chatID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RegisterChat")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(int64) error); ok {
-		r0 = rf(chatID)
+	if rf, ok := ret.Get(0).(func(context.Context, int64) error); ok {
+		r0 = rf(ctx, chatID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -163,13 +283,13 @@ type ScrapperService_RegisterChat_Call struct {
 
 // RegisterChat is a helper method to define mock.On call
 //   - chatID int64
-func (_e *ScrapperService_Expecter) RegisterChat(chatID interface{}) *ScrapperService_RegisterChat_Call {
-	return &ScrapperService_RegisterChat_Call{Call: _e.mock.On("RegisterChat", chatID)}
+func (_e *ScrapperService_Expecter) RegisterChat(ctx interface{}, chatID interface{}) *ScrapperService_RegisterChat_Call {
+	return &ScrapperService_RegisterChat_Call{Call: _e.mock.On("RegisterChat", ctx, chatID)}
 }
 
-func (_c *ScrapperService_RegisterChat_Call) Run(run func(chatID int64)) *ScrapperService_RegisterChat_Call {
+func (_c *ScrapperService_RegisterChat_Call) Run(run func(ctx context.Context, chatID int64)) *ScrapperService_RegisterChat_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(int64))
+		run(args[0].(context.Context), args[1].(int64))
 	})
 	return _c
 }
@@ -179,14 +299,14 @@ func (_c *ScrapperService_RegisterChat_Call) Return(_a0 error) *ScrapperService_
 	return _c
 }
 
-func (_c *ScrapperService_RegisterChat_Call) RunAndReturn(run func(int64) error) *ScrapperService_RegisterChat_Call {
+func (_c *ScrapperService_RegisterChat_Call) RunAndReturn(run func(context.Context, int64) error) *ScrapperService_RegisterChat_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RemoveLink provides a mock function with given fields: chatID, url
-func (_m *ScrapperService) RemoveLink(chatID int64, url string) (*port.LinkResponse, error) {
-	ret := _m.Called(chatID, url)
+func (_m *ScrapperService) RemoveLink(ctx context.Context, chatID int64, url string) (*port.LinkResponse, error) {
+	ret := _m.Called(ctx, chatID, url)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RemoveLink")
@@ -194,19 +314,19 @@ func (_m *ScrapperService) RemoveLink(chatID int64, url string) (*port.LinkRespo
 
 	var r0 *port.LinkResponse
 	var r1 error
-	if rf, ok := ret.Get(0).(func(int64, string) (*port.LinkResponse, error)); ok {
-		return rf(chatID, url)
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string) (*port.LinkResponse, error)); ok {
+		return rf(ctx, chatID, url)
 	}
-	if rf, ok := ret.Get(0).(func(int64, string) *port.LinkResponse); ok {
-		r0 = rf(chatID, url)
+	if rf, ok := ret.Get(0).(func(context.Context, int64, string) *port.LinkResponse); ok {
+		r0 = rf(ctx, chatID, url)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*port.LinkResponse)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(int64, string) error); ok {
-		r1 = rf(chatID, url)
+	if rf, ok := ret.Get(1).(func(context.Context, int64, string) error); ok {
+		r1 = rf(ctx, chatID, url)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -222,13 +342,13 @@ type ScrapperService_RemoveLink_Call struct {
 // RemoveLink is a helper method to define mock.On call
 //   - chatID int64
 //   - url string
-func (_e *ScrapperService_Expecter) RemoveLink(chatID interface{}, url interface{}) *ScrapperService_RemoveLink_Call {
-	return &ScrapperService_RemoveLink_Call{Call: _e.mock.On("RemoveLink", chatID, url)}
+func (_e *ScrapperService_Expecter) RemoveLink(ctx interface{}, chatID interface{}, url interface{}) *ScrapperService_RemoveLink_Call {
+	return &ScrapperService_RemoveLink_Call{Call: _e.mock.On("RemoveLink", ctx, chatID, url)}
 }
 
-func (_c *ScrapperService_RemoveLink_Call) Run(run func(chatID int64, url string)) *ScrapperService_RemoveLink_Call {
+func (_c *ScrapperService_RemoveLink_Call) Run(run func(ctx context.Context, chatID int64, url string)) *ScrapperService_RemoveLink_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(int64), args[1].(string))
+		run(args[0].(context.Context), args[1].(int64), args[2].(string))
 	})
 	return _c
 }
@@ -238,22 +358,22 @@ func (_c *ScrapperService_RemoveLink_Call) Return(_a0 *port.LinkResponse, _a1 er
 	return _c
 }
 
-func (_c *ScrapperService_RemoveLink_Call) RunAndReturn(run func(int64, string) (*port.LinkResponse, error)) *ScrapperService_RemoveLink_Call {
+func (_c *ScrapperService_RemoveLink_Call) RunAndReturn(run func(context.Context, int64, string) (*port.LinkResponse, error)) *ScrapperService_RemoveLink_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UnregisterChat provides a mock function with given fields: chatID
-func (_m *ScrapperService) UnregisterChat(chatID int64) error {
-	ret := _m.Called(chatID)
+func (_m *ScrapperService) UnregisterChat(ctx context.Context, chatID int64) error {
+	ret := _m.Called(ctx, chatID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UnregisterChat")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(int64) error); ok {
-		r0 = rf(chatID)
+	if rf, ok := ret.Get(0).(func(context.Context, int64) error); ok {
+		r0 = rf(ctx, chatID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -268,13 +388,13 @@ type ScrapperService_UnregisterChat_Call struct {
 
 // UnregisterChat is a helper method to define mock.On call
 //   - chatID int64
-func (_e *ScrapperService_Expecter) UnregisterChat(chatID interface{}) *ScrapperService_UnregisterChat_Call {
-	return &ScrapperService_UnregisterChat_Call{Call: _e.mock.On("UnregisterChat", chatID)}
+func (_e *ScrapperService_Expecter) UnregisterChat(ctx interface{}, chatID interface{}) *ScrapperService_UnregisterChat_Call {
+	return &ScrapperService_UnregisterChat_Call{Call: _e.mock.On("UnregisterChat", ctx, chatID)}
 }
 
-func (_c *ScrapperService_UnregisterChat_Call) Run(run func(chatID int64)) *ScrapperService_UnregisterChat_Call {
+func (_c *ScrapperService_UnregisterChat_Call) Run(run func(ctx context.Context, chatID int64)) *ScrapperService_UnregisterChat_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(int64))
+		run(args[0].(context.Context), args[1].(int64))
 	})
 	return _c
 }
@@ -284,7 +404,7 @@ func (_c *ScrapperService_UnregisterChat_Call) Return(_a0 error) *ScrapperServic
 	return _c
 }
 
-func (_c *ScrapperService_UnregisterChat_Call) RunAndReturn(run func(int64) error) *ScrapperService_UnregisterChat_Call {
+func (_c *ScrapperService_UnregisterChat_Call) RunAndReturn(run func(context.Context, int64) error) *ScrapperService_UnregisterChat_Call {
 	_c.Call.Return(run)
 	return _c
 }

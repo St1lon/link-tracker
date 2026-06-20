@@ -1,13 +1,23 @@
 package botapi
 
 type LinkUpdate struct {
-	ID          *int64  `json:"id,omitempty"`
+	ID          int64   `json:"id,omitempty"`
 	URL         string  `json:"url"`
 	Description *string `json:"description,omitempty"`
-	TgChatIds   []int64 `json:"tgChatIds"`
+	TgChatIDs   []int64 `json:"tgChatIDs"`
 }
 
-type ApiErrorResponse struct {
+type LinkCheckFailure struct {
+	URL    string `json:"url"`
+	Reason string `json:"reason"`
+}
+
+type CheckFailuresReport struct {
+	TgChatID int64              `json:"tgChatID"`
+	Failures []LinkCheckFailure `json:"failures"`
+}
+
+type APIErrorResponse struct {
 	Description      string   `json:"description"`
 	Code             string   `json:"code"`
 	ExceptionName    *string  `json:"exceptionName,omitempty"`

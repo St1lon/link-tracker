@@ -1,5 +1,7 @@
 package port
 
+import "context"
+
 type LinkResponse struct {
 	URL     string   `json:"url"`
 	Tags    []string `json:"tags"`
@@ -7,9 +9,11 @@ type LinkResponse struct {
 }
 
 type ScrapperService interface {
-	RegisterChat(chatID int64) error
-	UnregisterChat(chatID int64) error
-	AddLink(chatID int64, url string, tags []string) (*LinkResponse, error)
-	RemoveLink(chatID int64, url string) (*LinkResponse, error)
-	GetLinks(chatID int64) ([]LinkResponse, error)
+	RegisterChat(ctx context.Context, chatID int64) error
+	UnregisterChat(ctx context.Context, chatID int64) error
+	AddLink(ctx context.Context, chatID int64, url string, tags []string) (*LinkResponse, error)
+	RemoveLink(ctx context.Context, chatID int64, url string) (*LinkResponse, error)
+	GetLinks(ctx context.Context, chatID int64) ([]LinkResponse, error)
+	AddTags(ctx context.Context, chatID int64, url string, tags []string, kind string) (*LinkResponse, error)
+	RemoveTags(ctx context.Context, chatID int64, url string, tags []string, kind string) (*LinkResponse, error)
 }

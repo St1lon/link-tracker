@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,9 +12,9 @@ func (uc *BotUseCase) startUntrack(chatID int64) error {
 	return uc.sender.Send(chatID, "Введите ссылку, которую нужно удалить из отслеживания:")
 }
 
-func (uc *BotUseCase) handleUntrackURL(chatID int64, text string) error {
+func (uc *BotUseCase) handleUntrackURL(ctx context.Context, chatID int64, text string) error {
 	text = strings.TrimSpace(text)
-	_, err := uc.scrapper.RemoveLink(chatID, text)
+	_, err := uc.scrapper.RemoveLink(ctx, chatID, text)
 	uc.states.reset(chatID)
 	if err != nil {
 		uc.logger.Error("ошибка удаления ссылки",

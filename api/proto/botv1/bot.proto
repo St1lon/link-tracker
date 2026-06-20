@@ -6,6 +6,7 @@ option go_package = "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks
 
 service BotService {
   rpc SendUpdate(SendUpdateRequest) returns (SendUpdateResponse);
+  rpc SendCheckFailures(SendCheckFailuresRequest) returns (SendCheckFailuresResponse);
 }
 
 message SendUpdateRequest {
@@ -16,3 +17,15 @@ message SendUpdateRequest {
 }
 
 message SendUpdateResponse {}
+
+message LinkCheckFailure {
+  string url = 1;
+  string reason = 2;
+}
+
+message SendCheckFailuresRequest {
+  int64 tg_chat_id = 1;
+  repeated LinkCheckFailure failures = 2;
+}
+
+message SendCheckFailuresResponse {}
